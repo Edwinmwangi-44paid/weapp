@@ -12,6 +12,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
   const [countryCode, setCountryCode] = useState<string>('+254');
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [phoneError, setPhoneError] = useState<string>('');
+  const [demoFallback, setDemoFallback] = useState<boolean>(false);
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState<number>(30);
@@ -51,8 +52,14 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
         phone: `${countryCode}${digits}`,
       });
       if (error) {
-        setPhoneError(error.message);
-        return;
+        const msg = error.message.toLowerCase();
+        if (msg.includes('unsupported phone provider') || msg.includes('phone')) {
+          // Fall back to Demo Mode when no SMS provider is configured in Supabase
+          setDemoFallback(true);
+        } else {
+          setPhoneError(error.message);
+          return;
+        }
       }
     }
 
@@ -94,9 +101,23 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
   const isOtpComplete = otp.every((d) => d.length === 1);
 
-  const handleVerify = (e: React.FormEvent) => {//handles verifies otps
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!isOtpComplete) return;
+
+    if (isSupabaseConfigured && supabase && !demoFallback) {
+      const digits = phoneInput.replace(/\D/g, '');
+      const { error } = await supabase.auth.verifyOtp({
+        phone: `${countryCode}${digits}`,
+        token: otp.join(''),
+        type: 'sms',
+      });
+      if (error) {
+        setPhoneError(error.message);
+        return;
+      }
+    }
+
     onAuthenticated(`${countryCode} ${phoneInput}`);
   };
 
