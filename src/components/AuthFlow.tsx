@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ChevronDown, Lock, MessageSquare, Sparkles } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { COUNTRY_CODES } from '../mockData';
 
 interface AuthFlowProps {
@@ -37,13 +38,24 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
     if (phoneError) setPhoneError('');
   };
 
-  const handleSendCode = (e: React.FormEvent) => {
+  const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const digits = phoneInput.replace(/\D/g, '');
     if (digits.length < 9) {
       setPhoneError('Please enter at least 9 digits.');
       return;
     }
+
+    if (isSupabaseConfigured && supabase) {
+      const { error } = await supabase.auth.signInWithOtp({
+        phone: `${countryCode}${digits}`,
+      });
+      if (error) {
+        setPhoneError(error.message);
+        return;
+      }
+    }
+
     setStep('otp');
     setCountdown(30);
     setOtp(['', '', '', '', '', '']);
@@ -82,7 +94,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
   const isOtpComplete = otp.every((d) => d.length === 1);
 
-  const handleVerify = (e: React.FormEvent) => {
+  const handleVerify = (e: React.FormEvent) => {//handles verifies otps
     e.preventDefault();
     if (!isOtpComplete) return;
     onAuthenticated(`${countryCode} ${phoneInput}`);
@@ -204,8 +216,8 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
               type="submit"
               disabled={!isOtpComplete}
               className={`w-full h-12 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all ${isOtpComplete
-                  ? 'bg-[#3B82F6] text-white hover:bg-[#2563EB] cursor-pointer active:scale-[0.99]'
-                  : 'bg-[#18181B] text-[#8E8E93] border border-[#222225] cursor-not-allowed'
+                ? 'bg-[#3B82F6] text-white hover:bg-[#2563EB] cursor-pointer active:scale-[0.99]'
+                : 'bg-[#18181B] text-[#8E8E93] border border-[#222225] cursor-not-allowed'
                 }`}
             >
               Verify & Continue

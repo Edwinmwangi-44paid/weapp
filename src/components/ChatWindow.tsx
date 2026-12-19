@@ -62,7 +62,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     setDraft('');
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {//this handles  key down layovers
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -98,11 +98,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-white truncate">{contact.name}</h2>
             <p
-              className={`text-xs truncate ${
-                contact.statusText === 'online' || contact.statusText === 'typing...'
+              className={`text-xs truncate ${contact.statusText === 'online' || contact.statusText === 'typing...'
                   ? 'text-[#3B82F6]'
                   : 'text-[#8E8E93]'
-              }`}
+                }`}
             >
               {contact.statusText}
             </p>
@@ -177,24 +176,21 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${
-                  isMe
+                className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
                     ? 'bg-[#2563EB] text-white rounded-br-md'
                     : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
-                }`}
+                  }`}
               >
                 <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                 <div
-                  className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${
-                    isMe ? 'text-white/75' : 'text-[#8E8E93]'
-                  }`}
+                  className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
+                    }`}
                 >
                   <span>{msg.timestamp}</span>
                   {isMe && (
                     <CheckCheck
-                      className={`w-3.5 h-3.5 ${
-                        msg.read ? 'text-white' : 'text-white/60'
-                      }`}
+                      className={`w-3.5 h-3.5 ${msg.read ? 'text-white' : 'text-white/60'
+                        }`}
                     />
                   )}
                 </div>

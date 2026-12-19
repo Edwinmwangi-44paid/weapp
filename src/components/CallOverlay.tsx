@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import type { CallType, Contact } from '../types';
 
-interface CallOverlayProps {
+interface CallOverlayProps {//this overlay used to show props
   contact: Contact;
   callType: CallType;
   onEndCall: (durationSeconds: number) => void;
@@ -28,7 +28,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
   const [cameraOn, setCameraOn] = useState(callType === 'video');
   const [speakerOn, setSpeakerOn] = useState(true);
 
-  useEffect(() => {
+  useEffect(() => {//this effect used to connect timers
     const connectTimer = setTimeout(() => {
       setConnected(true);
       setSeconds(1);
@@ -93,7 +93,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
               </>
             )}
           </div>
-        </div>
+        </div>//this is used for video purposes
       ) : (
         <div className="flex flex-col items-center text-center my-auto">
           <div className="relative flex items-center justify-center mb-6">
@@ -120,11 +120,10 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
           type="button"
           onClick={() => setMuted((m) => !m)}
           aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-            muted
-              ? 'bg-white text-black'
-              : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-          }`}
+          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${muted
+            ? 'bg-white text-black'
+            : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
+            }`}
         >
           {muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
         </button>
@@ -133,11 +132,10 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
           type="button"
           onClick={() => setCameraOn((c) => !c)}
           aria-label={cameraOn ? 'Turn camera off' : 'Turn camera on'}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-            !cameraOn
-              ? 'bg-white text-black'
-              : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-          }`}
+          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${!cameraOn
+            ? 'bg-white text-black'
+            : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
+            }`}
         >
           {cameraOn ? <Video className="w-5 h-5" /> : <VideoOff className="w-5 h-5" />}
         </button>
@@ -146,11 +144,10 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
           type="button"
           onClick={() => setSpeakerOn((s) => !s)}
           aria-label={speakerOn ? 'Mute speaker' : 'Enable speaker'}
-          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-            !speakerOn
-              ? 'bg-white text-black'
-              : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-          }`}
+          className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${!speakerOn
+            ? 'bg-white text-black'
+            : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
+            }`}
         >
           {speakerOn ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
         </button>

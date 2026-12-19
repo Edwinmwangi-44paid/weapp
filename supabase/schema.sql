@@ -1,0 +1,75 @@
+-- Pulse Messaging & Calls — Supabase Schema
+-- Run this in your Supabase SQL Editor
+
+create table if not exists public.profiles (
+  id uuid references auth.users on delete cascade primary key,
+  phone text unique not null,
+  display_name text not null default 'You',
+  bio text not null default 'Available',
+  avatar_color text not null default '#3B82F6',
+  online boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.messages (
+  id uuid default gen_random_uuid() primary key,
+  sender_id uuid references public.profiles(id) on delete cascade not null,
+  recipient_id text not null,
+  body text not null,
+  is_system boolean not null default false,
+  call_type text check (call_type in ('voice', 'video')),
+  read boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.statuses (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  text text not null,
+  bg_color text not null default '#1E3A8A',
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '24 hours')
+);
+
+-- Enable Row Level Security
+alter table public.profiles enable row level security;
+alter table public.messages enable row level security;
+alter table public.statuses enable row level security;
+
+-- Profiles policies
+create policy "Public profiles are viewable by authenticated users"
+  on public.profiles for select
+  to authenticated
+  using (true);
+
+create policy "Users can insert their own profile"
+  on public.profiles for insert
+  to authenticated
+  with check (auth.uid() = id);
+
+create policy "Users can update their own profile"
+  on public.profiles for update
+  to authenticated
+  using (auth.uid() = id);
+
+-- Messages policies
+create policy "Users can view their messages"
+  on public.messages for select
+  to authenticated
+  using (auth.uid() = sender_id or recipient_id = auth.uid()::text);
+
+create policy "Users can send messages"
+  on public.messages for insert
+  to authenticated
+  with check (auth.uid() = sender_id);
+
+-- Statuses policies
+create policy "Authenticated users can view active statuses"
+  on public.statuses for select
+  to authenticated
+  using (expires_at > now());
+
+create policy "Users can post their own statuses"
+  on public.statuses for insert
+  to authenticated
+  with check (auth.uid() = user_id);

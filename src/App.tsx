@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthFlow } from './components/AuthFlow';
 import { CallOverlay } from './components/CallOverlay';
 import { ChatWindow } from './components/ChatWindow';
 import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { CreateStatusModal, StatusViewerModal } from './components/StatusModal';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { INITIAL_CONTACTS, INITIAL_STATUSES } from './mockData';
 import type {
   CallType,
@@ -29,6 +30,32 @@ export function App() {
   const [viewingStatus, setViewingStatus] = useState<StatusItem | null>(null);
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    supabase.auth.getSession().then(({ data }) => {
+      const sessionUser = data.session?.user;
+      if (sessionUser) {
+        setUserProfile({
+          name: 'You',
+          phone: sessionUser.phone ?? 'Connected',
+          bio: 'Available',
+          avatarColor: '#3B82F6',
+        });
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session) {
+        setUserProfile(null);
+      }
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   if (!userProfile) {
     return (
@@ -221,9 +248,21 @@ export function App() {
         <ProfileModal
           profile={userProfile}
           onClose={() => setShowProfileModal(false)}
-          onSave={(updated) => {
+          onSave={async (updated) => {
             setUserProfile(updated);
             setShowProfileModal(false);
+            if (isSupabaseConfigured && supabase) {
+              const { data } = await supabase.auth.getUser();
+              if (data.user) {
+                await supabase.from('profiles').upsert({
+                  id: data.user.id,
+                  phone: updated.phone,
+                  display_name: updated.name,
+                  bio: updated.bio,
+                  avatar_color: updated.avatarColor,
+                });
+              }
+            }
           }}
         />
       )}
