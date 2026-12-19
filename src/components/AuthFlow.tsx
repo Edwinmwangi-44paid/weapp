@@ -54,13 +54,20 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       }
 
       if (data.user) {
-        await supabase.from('profiles').upsert({
-          id: data.user.id,
-          phone: data.user.email ?? trimmedEmail,
-          username: cleanUsername || undefined,
-          display_name: cleanUsername || trimmedEmail.split('@')[0] || trimmedEmail,
-          online: true,
-        });
+        if (mode === 'signup') {
+          await supabase.from('profiles').upsert({
+            id: data.user.id,
+            phone: data.user.email ?? trimmedEmail,
+            username: cleanUsername || undefined,
+            display_name: cleanUsername || trimmedEmail.split('@')[0] || trimmedEmail,
+            online: true,
+          });
+        } else {
+          await supabase
+            .from('profiles')
+            .update({ online: true })
+            .eq('id', data.user.id);
+        }
       }
       setSubmitting(false);
     }
