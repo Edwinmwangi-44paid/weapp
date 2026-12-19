@@ -30,7 +30,8 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
     return parts ? parts.join(' ') : '';
   };
 
-  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {//this logic handles phone code being recieved by our app
+
     const formatted = formatPhoneDisplay(e.target.value);
     setPhoneInput(formatted);
     if (phoneError) setPhoneError('');
@@ -202,11 +203,10 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
             <button
               type="submit"
               disabled={!isOtpComplete}
-              className={`w-full h-12 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all ${
-                isOtpComplete
+              className={`w-full h-12 rounded-full font-semibold text-sm flex items-center justify-center gap-2 transition-all ${isOtpComplete
                   ? 'bg-[#3B82F6] text-white hover:bg-[#2563EB] cursor-pointer active:scale-[0.99]'
                   : 'bg-[#18181B] text-[#8E8E93] border border-[#222225] cursor-not-allowed'
-              }`}
+                }`}
             >
               Verify & Continue
             </button>
