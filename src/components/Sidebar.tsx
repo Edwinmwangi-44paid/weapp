@@ -1,0 +1,234 @@
+import React from 'react';
+import { Phone, Plus, Search, SquarePen } from 'lucide-react';
+import type { Contact, FilterTab, StatusItem, UserProfile } from '../types';
+
+interface SidebarProps {
+  contacts: Contact[];
+  statuses: StatusItem[];
+  userProfile: UserProfile;
+  activeContactId: string | null;
+  searchQuery: string;
+  activeTab: FilterTab;
+  onSelectContact: (id: string) => void;
+  onSearchChange: (q: string) => void;
+  onTabChange: (tab: FilterTab) => void;
+  onOpenProfile: () => void;
+  onViewStatus: (status: StatusItem) => void;
+  onCreateStatus: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  contacts,
+  statuses,
+  userProfile,
+  activeContactId,
+  searchQuery,
+  activeTab,
+  onSelectContact,
+  onSearchChange,
+  onTabChange,
+  onOpenProfile,
+  onViewStatus,
+  onCreateStatus,
+}) => {
+  const userInitials =
+    userProfile.name
+      .trim()
+      .split(/\s+/)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .slice(0, 2)
+      .join('') || 'ME';
+  const filteredContacts = contacts.filter((c) => {
+    const matchesSearch =
+      c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!matchesSearch) return false;
+
+    if (activeTab === 'unread') return c.unreadCount > 0;
+    if (activeTab === 'calls') return Boolean(c.hasCallHistory);
+    return true;
+  });
+
+  const tabs: { id: FilterTab; label: string }[] = [
+    { id: 'all', label: 'All' },
+    { id: 'unread', label: 'Unread' },
+    { id: 'calls', label: 'Calls' },
+  ];
+
+  return (
+    <aside className="w-full md:w-[340px] shrink-0 h-full bg-[#0F0F10] border-r border-[#222225] flex flex-col">
+      {/* Top Bar */}
+      <div className="h-16 px-4 flex items-center justify-between border-b border-[#222225]">
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            title="Edit Profile"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white border border-[#222225] hover:opacity-90 transition-opacity cursor-pointer"
+            style={{ backgroundColor: userProfile.avatarColor }}
+          >
+            {userInitials}
+          </button>
+          <div className="min-w-0">
+            <span className="text-base font-semibold tracking-tight text-white block leading-tight">
+              {userProfile.name}
+            </span>
+            <span className="text-[11px] text-[#8E8E93] block truncate max-w-[160px]">
+              {userProfile.bio || 'Pulse'}
+            </span>
+          </div>
+        </div>
+        <button
+          type="button"
+          title="New Chat / New Call"
+          className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+        >
+          <SquarePen className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Search */}
+      <div className="px-3.5 pt-3 pb-2">
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search chats or contacts..."
+            className="w-full h-10 pl-10 pr-4 rounded-full bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6] transition-colors"
+          />
+        </div>
+      </div>
+
+      {/* Statuses Strip */}
+      <div className="px-3.5 py-2 flex items-center gap-3 overflow-x-auto border-b border-[#222225]">
+        <button
+          type="button"
+          onClick={onCreateStatus}
+          className="flex flex-col items-center gap-1 shrink-0 cursor-pointer group"
+        >
+          <div className="relative w-11 h-11 rounded-full bg-[#18181B] border border-dashed border-[#3B82F6]/60 flex items-center justify-center text-[#3B82F6] group-hover:bg-[#3B82F6]/10 transition-colors">
+            <Plus className="w-4 h-4" />
+          </div>
+          <span className="text-[11px] text-[#8E8E93] group-hover:text-white">
+            My Status
+          </span>
+        </button>
+
+        {statuses.map((st) => (
+          <button
+            key={st.id}
+            type="button"
+            onClick={() => onViewStatus(st)}
+            className="flex flex-col items-center gap-1 shrink-0 cursor-pointer group"
+          >
+            <div
+              className={`p-[2px] rounded-full ${
+                st.viewed ? 'bg-[#222225]' : 'bg-[#3B82F6]'
+              }`}
+            >
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold text-white border-2 border-[#0F0F10]"
+                style={{ backgroundColor: st.avatarColor }}
+              >
+                {st.initials}
+              </div>
+            </div>
+            <span className="text-[11px] text-[#8E8E93] group-hover:text-white max-w-[52px] truncate">
+              {st.contactName}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Filter Tabs */}
+      <div className="px-3.5 pb-2 flex items-center gap-1.5 border-b border-[#222225]">
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onTabChange(tab.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                isActive
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#8E8E93] hover:text-white hover:bg-[#18181B]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Conversation List */}
+      <div className="flex-1 overflow-y-auto py-1.5 px-2 space-y-0.5">
+        {filteredContacts.length === 0 ? (
+          <div className="text-center py-12 px-4 text-sm text-[#8E8E93]">
+            No conversations found.
+          </div>
+        ) : (
+          filteredContacts.map((contact) => {
+            const isSelected = contact.id === activeContactId;
+            return (
+              <button
+                key={contact.id}
+                type="button"
+                onClick={() => onSelectContact(contact.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#18181B] border border-[#222225]'
+                    : 'hover:bg-[#18181B]/60 border border-transparent'
+                }`}
+              >
+                {/* Avatar */}
+                <div className="relative shrink-0">
+                  <div
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-semibold text-white"
+                    style={{ backgroundColor: contact.avatarColor }}
+                  >
+                    {contact.initials}
+                  </div>
+                  {contact.online && (
+                    <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#0F0F10]" />
+                  )}
+                </div>
+
+                {/* Details */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-white truncate">
+                      {contact.name}
+                    </span>
+                    <span className="text-[11px] text-[#8E8E93] shrink-0">
+                      {contact.lastMessageTime}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 mt-0.5">
+                    <span className="text-xs text-[#8E8E93] truncate flex items-center gap-1">
+                      {activeTab === 'calls' && (
+                        <Phone className="w-3 h-3 text-[#3B82F6] shrink-0" />
+                      )}
+                      {contact.statusText === 'typing...' ? (
+                        <span className="text-[#3B82F6] font-medium">typing...</span>
+                      ) : (
+                        contact.lastMessage
+                      )}
+                    </span>
+                    {contact.unreadCount > 0 && (
+                      <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#3B82F6] text-white text-[11px] font-semibold flex items-center justify-center shrink-0">
+                        {contact.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </aside>
+  );
+};

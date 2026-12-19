@@ -1,0 +1,51 @@
+export type FilterTab = 'all' | 'unread' | 'calls';
+
+export type CallType = 'voice' | 'video';
+
+export interface Message {
+  id: string;
+  sender: 'me' | 'them' | 'system';
+  text: string;
+  timestamp: string;
+  read?: boolean;
+  callType?: CallType;
+}
+
+export interface Contact {
+  id: string;
+  name: string;
+  initials: string;
+  avatarColor: string;
+  online: boolean;
+  statusText: string;
+  lastMessage: string;
+  lastMessageTime: string;
+  unreadCount: number;
+  hasCallHistory?: boolean;
+  messages: Message[];
+}
+
+export interface StatusItem {
+  id: string;
+  contactId: string;
+  contactName: string;
+  initials: string;
+  avatarColor: string;
+  text: string;
+  bgColor: string;
+  timestamp: string;
+  viewed: boolean;
+}
+
+export interface UserProfile {
+  name: string;
+  phone: string;
+  bio: string;
+  avatarColor: string;
+}
+
+export interface CountryCode {
+  code: string;
+  country: string;
+  flag: string;
+}
