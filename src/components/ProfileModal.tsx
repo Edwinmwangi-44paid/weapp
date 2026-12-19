@@ -24,6 +24,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onSave,
 }) => {
   const [name, setName] = useState(profile.name);
+  const [username, setUsername] = useState(profile.username ?? '');
   const [bio, setBio] = useState(profile.bio);
   const [avatarColor, setAvatarColor] = useState(profile.avatarColor);
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
@@ -51,6 +52,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     onSave({
       ...profile,
       name: name.trim() || 'You',
+      username: username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || undefined,
       bio: bio.trim(),
       avatarColor,
       avatarUrl,
@@ -139,6 +141,28 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               placeholder="Your name"
               className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
             />
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-1.5">
+              Username
+            </label>
+            <div className="relative">
+              <span className="text-sm text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                @
+              </span>
+              <input
+                type="text"
+                value={username}
+                onChange={(e) =>
+                  setUsername(
+                    e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')
+                  )
+                }
+                placeholder="username"
+                className="w-full h-11 pl-8 pr-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
+              />
+            </div>
           </div>
 
           <div>

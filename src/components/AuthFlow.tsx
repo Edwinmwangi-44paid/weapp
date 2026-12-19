@@ -9,6 +9,7 @@ interface AuthFlowProps {
 export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -44,10 +45,15 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       }
 
       if (data.user) {
+        const cleanUsername = username
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9_]/g, '');
         await supabase.from('profiles').upsert({
           id: data.user.id,
           phone: data.user.email ?? trimmedEmail,
-          display_name: trimmedEmail.split('@')[0] || trimmedEmail,
+          username: cleanUsername || undefined,
+          display_name: cleanUsername || trimmedEmail.split('@')[0] || trimmedEmail,
           online: true,
         });
       }
@@ -74,6 +80,30 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {mode === 'signup' && (
+            <div>
+              <label className="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-2">
+                Username
+              </label>
+              <div className="relative">
+                <span className="text-sm text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                  @
+                </span>
+                <input
+                  type="text"
+                  placeholder="edwin_m"
+                  value={username}
+                  onChange={(e) =>
+                    setUsername(
+                      e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')
+                    )
+                  }
+                  className="w-full h-12 pl-8 pr-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93]/60 focus:outline-none focus:border-[#3B82F6] transition-colors"
+                />
+              </div>
+            </div>
+          )}
+
           <div>
             <label className="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-2">
               Email

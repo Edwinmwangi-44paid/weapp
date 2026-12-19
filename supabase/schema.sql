@@ -4,6 +4,7 @@
 create table if not exists public.profiles (
   id uuid references auth.users on delete cascade primary key,
   phone text unique not null,
+  username text unique,
   display_name text not null default 'You',
   bio text not null default 'Available',
   avatar_color text not null default '#3B82F6',

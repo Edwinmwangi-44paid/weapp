@@ -267,7 +267,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-white">
-                Start Chat by Phone
+                Find User
               </h3>
               <button
                 type="button"
@@ -278,10 +278,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             </div>
             <input
-              type="tel"
+              type="text"
               value={phoneSearch}
               onChange={(e) => setPhoneSearch(e.target.value)}
-              placeholder="+254712345678"
+              placeholder="@username or email"
               className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
             />
             {phoneSearchError && (

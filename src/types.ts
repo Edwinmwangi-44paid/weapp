@@ -17,6 +17,7 @@ export interface Message {
 export interface Contact {
   id: string;
   name: string;
+  username?: string;
   initials: string;
   avatarColor: string;
   avatarUrl?: string;
@@ -46,6 +47,7 @@ export interface StatusItem {
 
 export interface UserProfile {
   name: string;
+  username?: string;
   phone: string;
   bio: string;
   avatarColor: string;

@@ -541,18 +541,19 @@ export function App() {
     setActiveCall(null);
   };
 
-  const handleStartChatByPhone = async (phone: string): Promise<string | null> => {
+  const handleStartChatByPhone = async (query: string): Promise<string | null> => {
     if (!isSupabaseConfigured || !supabase) {
       return 'Supabase is not configured.';
     }
+    const clean = query.trim().replace(/^@/, '').toLowerCase();
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('phone', phone)
+      .or(`username.ilike.${clean},phone.ilike.${query.trim()}`)
       .maybeSingle();
 
     if (error || !data) {
-      return 'No registered user found with that phone number.';
+      return 'No registered user found with that username or email.';
     }
 
     const exists = contacts.find((c) => c.id === data.id);
@@ -705,6 +706,7 @@ export function App() {
               await supabase.from('profiles').upsert({
                 id: userId,
                 phone: updated.phone,
+                username: updated.username ?? null,
                 display_name: updated.name,
                 bio: updated.bio,
                 avatar_color: updated.avatarColor,
