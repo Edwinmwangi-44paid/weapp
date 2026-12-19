@@ -3,7 +3,7 @@ import { ArrowRight, Lock, Mail, MessageSquare } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface AuthFlowProps {
-  onAuthenticated: (identifier: string) => void;
+  onAuthenticated: (identifier: string, username?: string) => void;
 }
 
 export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
@@ -28,6 +28,11 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
     setError('');
 
+    const cleanUsername = username
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]/g, '');
+
     if (isSupabaseConfigured && supabase) {
       setSubmitting(true);
       const { data, error: authError } =
@@ -49,10 +54,6 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       }
 
       if (data.user) {
-        const cleanUsername = username
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9_]/g, '');
         await supabase.from('profiles').upsert({
           id: data.user.id,
           phone: data.user.email ?? trimmedEmail,
@@ -64,7 +65,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       setSubmitting(false);
     }
 
-    onAuthenticated(trimmedEmail);
+    onAuthenticated(trimmedEmail, cleanUsername || undefined);
   };
 
   return (

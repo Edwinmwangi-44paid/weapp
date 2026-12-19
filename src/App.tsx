@@ -227,7 +227,7 @@ export function App() {
             callType: m.call_type,
           };
 
-          setContacts((prev) =>//
+          setContacts((prev) =>//here we make sure  the messages are  updated
             prev.map((c) => {
               if (c.id !== peerId) return c;
               if (c.messages.some((existing) => existing.id === newMsg.id)) return c;
@@ -264,7 +264,7 @@ export function App() {
       });
     }
 
-    const peer = new Peer(userId, { config: { iceServers } });
+    const peer = new Peer(userId, { config: { iceServers } });//the peer  id wwhere its set up
     peerRef.current = peer;
 
     peer.on('call', (call) => {
@@ -279,7 +279,7 @@ export function App() {
       });
     });
 
-    const channel = supabase.channel('calls-signaling');
+    const channel = supabase.channel('calls-signaling');//call signalling chat
     signalingChannelRef.current = channel;
 
     channel
@@ -373,9 +373,10 @@ export function App() {
   if (!userProfile) {
     return (
       <AuthFlow
-        onAuthenticated={(phone) => {
+        onAuthenticated={(phone, username) => {
           const profile: UserProfile = {
-            name: 'You',
+            name: username || phone.split('@')[0] || 'You',
+            username,
             phone,
             bio: 'Available',
             avatarColor: '#3B82F6',
@@ -425,11 +426,11 @@ export function App() {
       prev.map((c) =>
         c.id === activeContactId
           ? {
-              ...c,
-              lastMessage: previewText,
-              lastMessageTime: now,
-              messages: [...c.messages, newMsg],
-            }
+            ...c,
+            lastMessage: previewText,
+            lastMessageTime: now,
+            messages: [...c.messages, newMsg],
+          }
           : c
       )
     );
@@ -532,12 +533,12 @@ export function App() {
       prev.map((c) =>
         c.id === targetPeerId
           ? {
-              ...c,
-              hasCallHistory: true,
-              lastMessage: summary,
-              lastMessageTime: now,
-              messages: [...c.messages, sysMsg],
-            }
+            ...c,
+            hasCallHistory: true,
+            lastMessage: summary,
+            lastMessageTime: now,
+            messages: [...c.messages, sysMsg],
+          }
           : c
       )
     );
@@ -639,9 +640,8 @@ export function App() {
     <div className="h-screen w-screen bg-[#050505] text-white flex overflow-hidden">
       {/* Sidebar */}
       <div
-        className={`${
-          mobileShowChat ? 'hidden md:flex' : 'flex'
-        } w-full md:w-auto h-full`}
+        className={`${mobileShowChat ? 'hidden md:flex' : 'flex'
+          } w-full md:w-auto h-full`}
       >
         <Sidebar
           contacts={contacts}
@@ -662,9 +662,8 @@ export function App() {
 
       {/* Chat Window */}
       <div
-        className={`${
-          mobileShowChat ? 'flex' : 'hidden md:flex'
-        } flex-1 h-full min-w-0`}
+        className={`${mobileShowChat ? 'flex' : 'hidden md:flex'
+          } flex-1 h-full min-w-0`}
       >
         <ChatWindow
           contact={activeContact}
