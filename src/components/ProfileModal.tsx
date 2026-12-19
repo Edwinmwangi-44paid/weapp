@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Check, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Camera, Check, X } from 'lucide-react';
+import { uploadMedia } from '../lib/media';
 import type { UserProfile } from '../types';
 
 interface ProfileModalProps {
@@ -25,6 +26,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const [name, setName] = useState(profile.name);
   const [bio, setBio] = useState(profile.bio);
   const [avatarColor, setAvatarColor] = useState(profile.avatarColor);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const url = await uploadMedia(file, 'avatars');
+    setAvatarUrl(url);
+    setUploading(false);
+  };
 
   const initials = name
     .trim()
@@ -40,6 +53,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       name: name.trim() || 'You',
       bio: bio.trim(),
       avatarColor,
+      avatarUrl,
     });
   };
 
@@ -61,13 +75,39 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Avatar Preview & Color Picker */}
+        {/* Avatar Preview & Upload */}
         <div className="flex flex-col items-center gap-3 py-2">
-          <div
-            className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-semibold text-white border-2 border-[#222225]"
-            style={{ backgroundColor: avatarColor }}
-          >
-            {initials}
+          <div className="relative">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={name}
+                className="w-20 h-20 rounded-full object-cover border-2 border-[#222225]"
+              />
+            ) : (
+              <div
+                className="w-20 h-20 rounded-full flex items-center justify-center text-2xl font-semibold text-white border-2 border-[#222225]"
+                style={{ backgroundColor: avatarColor }}
+              >
+                {initials}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              aria-label="Upload profile photo"
+              className="absolute bottom-0 right-0 w-7 h-7 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] text-white flex items-center justify-center border-2 border-[#0F0F10] cursor-pointer transition-colors"
+            >
+              <Camera className="w-3.5 h-3.5" />
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
           </div>
           <div className="flex items-center gap-2">
             {AVATAR_COLORS.map((color) => (

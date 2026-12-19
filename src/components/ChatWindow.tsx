@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCheck,
+  FileText,
   Mic,
   MoreVertical,
   Paperclip,
@@ -11,12 +12,19 @@ import {
   Smile,
   Video,
 } from 'lucide-react';
+import { getMediaType, uploadMedia } from '../lib/media';
 import type { CallType, Contact } from '../types';
+
+export interface MediaPayload {
+  mediaUrl: string;
+  mediaType: 'image' | 'video' | 'file';
+  fileName: string;
+}
 
 interface ChatWindowProps {
   contact: Contact | null;
   onBack: () => void;
-  onSendMessage: (text: string) => void;
+  onSendMessage: (text: string, media?: MediaPayload) => void;
   onStartCall: (type: CallType) => void;
 }
 
@@ -27,8 +35,26 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onStartCall,
 }) => {
   const [draft, setDraft] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingMedia(true);
+    const mediaUrl = await uploadMedia(file, 'chat');
+    const mediaType = getMediaType(file);
+    onSendMessage(draft.trim(), {
+      mediaUrl,
+      mediaType,
+      fileName: file.name,
+    });
+    setDraft('');
+    setUploadingMedia(false);
+    e.target.value = '';
+  };
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -99,8 +125,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <h2 className="text-sm font-semibold text-white truncate">{contact.name}</h2>
             <p
               className={`text-xs truncate ${contact.statusText === 'online' || contact.statusText === 'typing...'
-                  ? 'text-[#3B82F6]'
-                  : 'text-[#8E8E93]'
+                ? 'text-[#3B82F6]'
+                : 'text-[#8E8E93]'
                 }`}
             >
               {contact.statusText}
@@ -169,7 +195,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             );
           }
 
-          const isMe = msg.sender === 'me';
+          const isMe = msg.sender === 'me';//deal with senders image
           return (
             <div
               key={msg.id}
@@ -177,11 +203,37 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             >
               <div
                 className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
-                    ? 'bg-[#2563EB] text-white rounded-br-md'
-                    : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
+                  ? 'bg-[#2563EB] text-white rounded-br-md'
+                  : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
                   }`}
               >
-                <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                {msg.mediaUrl && msg.mediaType === 'image' && (
+                  <img
+                    src={msg.mediaUrl}
+                    alt={msg.fileName || 'Image attachment'}
+                    className="rounded-xl max-h-64 w-full object-cover mb-1.5"
+                  />
+                )}
+                {msg.mediaUrl && msg.mediaType === 'video' && (
+                  <video
+                    src={msg.mediaUrl}
+                    controls
+                    className="rounded-xl max-h-64 w-full mb-1.5"
+                  />
+                )}
+                {msg.mediaUrl && msg.mediaType === 'file' && (
+                  <a
+                    href={msg.mediaUrl}
+                    download={msg.fileName}
+                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/20 hover:bg-black/30 mb-1.5 text-xs underline"
+                  >
+                    <FileText className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{msg.fileName || 'Attachment'}</span>
+                  </a>
+                )}
+                {msg.text && (
+                  <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                )}
                 <div
                   className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
                     }`}
@@ -201,13 +253,22 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Bottom Composer Bar */}
+      {/* Bottom Composer Bar -  Deal  with layovers */}
       <div className="px-3 sm:px-5 py-3 bg-[#0F0F10]/85 backdrop-blur-md border-t border-[#222225] shrink-0">
         <div className="flex items-end gap-2 max-w-4xl mx-auto">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*,video/*,.pdf,.doc,.docx"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
           <button
             type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploadingMedia}
             aria-label="Attach file"
-            className="w-10 h-10 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer shrink-0"
+            className="w-10 h-10 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-50"
           >
             <Paperclip className="w-4 h-4" />
           </button>
@@ -231,7 +292,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             </button>
           </div>
 
-          {draft.trim().length > 0 ? (
+          {draft.trim().length > 0 ? (//trims any leading spaces ahead to handle test
             <button
               type="button"
               onClick={handleSend}

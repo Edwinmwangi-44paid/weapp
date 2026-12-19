@@ -9,6 +9,9 @@ export interface Message {
   timestamp: string;
   read?: boolean;
   callType?: CallType;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video' | 'file';
+  fileName?: string;
 }
 
 export interface Contact {
@@ -16,6 +19,7 @@ export interface Contact {
   name: string;
   initials: string;
   avatarColor: string;
+  avatarUrl?: string;
   online: boolean;
   statusText: string;
   lastMessage: string;
@@ -42,6 +46,7 @@ export interface UserProfile {
   phone: string;
   bio: string;
   avatarColor: string;
+  avatarUrl?: string;
 }
 
 export interface CountryCode {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthFlow } from './components/AuthFlow';
 import { CallOverlay } from './components/CallOverlay';
-import { ChatWindow } from './components/ChatWindow';
+import { ChatWindow, type MediaPayload } from './components/ChatWindow';
 import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { CreateStatusModal, StatusViewerModal } from './components/StatusModal';
@@ -262,16 +262,27 @@ export function App() {
     );
   };
 
-  const handleSendMessage = async (text: string) => {
+  const handleSendMessage = async (text: string, media?: MediaPayload) => {
     if (!activeContactId) return;
     const now = formatTime();
     const tempId = `msg-${Date.now()}`;
+    const previewText =
+      text ||
+      (media?.mediaType === 'image'
+        ? '📷 Photo'
+        : media?.mediaType === 'video'
+          ? '🎥 Video'
+          : `📎 ${media?.fileName || 'Attachment'}`);
+
     const newMsg: Message = {
       id: tempId,
       sender: 'me',
       text,
       timestamp: now,
       read: true,
+      mediaUrl: media?.mediaUrl,
+      mediaType: media?.mediaType,
+      fileName: media?.fileName,
     };
 
     setContacts((prev) =>
@@ -279,7 +290,7 @@ export function App() {
         c.id === activeContactId
           ? {
               ...c,
-              lastMessage: text,
+              lastMessage: previewText,
               lastMessageTime: now,
               messages: [...c.messages, newMsg],
             }
@@ -291,7 +302,7 @@ export function App() {
       await supabase.from('messages').insert({
         sender_id: userId,
         recipient_id: activeContactId,
-        body: text,
+        body: previewText,
         is_system: false,
       });
     }

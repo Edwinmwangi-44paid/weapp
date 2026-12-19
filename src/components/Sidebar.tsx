@@ -32,7 +32,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCreateStatus,
 }) => {
   const userInitials =
-    userProfile.name
+    userProfile.name//takes the profile setting
       .trim()
       .split(/\s+/)
       .map((p) => p[0]?.toUpperCase() ?? '')
@@ -64,10 +64,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onOpenProfile}
             title="Edit Profile"
-            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white border border-[#222225] hover:opacity-90 transition-opacity cursor-pointer"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white border border-[#222225] hover:opacity-90 transition-opacity cursor-pointer overflow-hidden shrink-0"
             style={{ backgroundColor: userProfile.avatarColor }}
           >
-            {userInitials}
+            {userProfile.avatarUrl ? (
+              <img
+                src={userProfile.avatarUrl}
+                alt={userProfile.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              userInitials
+            )}
           </button>
           <div className="min-w-0">
             <span className="text-base font-semibold tracking-tight text-white block leading-tight">
@@ -87,7 +95,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </button>
       </div>
 
-      {/* Search */}
+      {/* Search - this component where the converstion happens */}
       <div className="px-3.5 pt-3 pb-2">
         <div className="relative">
           <Search className="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -116,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
         </button>
 
-        {statuses.map((st) => (
+        {statuses.map((st) => (//map used for statuses
           <button
             key={st.id}
             type="button"
@@ -124,9 +132,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="flex flex-col items-center gap-1 shrink-0 cursor-pointer group"
           >
             <div
-              className={`p-[2px] rounded-full ${
-                st.viewed ? 'bg-[#222225]' : 'bg-[#3B82F6]'
-              }`}
+              className={`p-[2px] rounded-full ${st.viewed ? 'bg-[#222225]' : 'bg-[#3B82F6]'
+                }`}//this makes sure the the status changes clours depending on whether viewed or not
             >
               <div
                 className="w-10 h-10 rounded-full flex items-center justify-center text-xs font-semibold text-white border-2 border-[#0F0F10]"
@@ -151,11 +158,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
-                isActive
-                  ? 'bg-[#3B82F6] text-white'
-                  : 'text-[#8E8E93] hover:text-white hover:bg-[#18181B]'
-              }`}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
+                ? 'bg-[#3B82F6] text-white'
+                : 'text-[#8E8E93] hover:text-white hover:bg-[#18181B]'
+                }`}
             >
               {tab.label}
             </button>
@@ -177,13 +183,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={contact.id}
                 type="button"
                 onClick={() => onSelectContact(contact.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-[#18181B] border border-[#222225]'
-                    : 'hover:bg-[#18181B]/60 border border-transparent'
-                }`}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors cursor-pointer ${isSelected
+                  ? 'bg-[#18181B] border border-[#222225]'
+                  : 'hover:bg-[#18181B]/60 border border-transparent'
+                  }`}
               >
-                {/* Avatar */}
+                {/* Avatar - this is for  individual compents */}
                 <div className="relative shrink-0">
                   <div
                     className="w-11 h-11 rounded-full flex items-center justify-center text-sm font-semibold text-white"
