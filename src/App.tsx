@@ -32,8 +32,16 @@ function formatTime(iso?: string): string {
 }
 
 export function App() {
+  const [authLoading, setAuthLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
+    try {
+      const saved = localStorage.getItem('pulse_user_profile');
+      return saved ? (JSON.parse(saved) as UserProfile) : null;
+    } catch {
+      return null;
+    }
+  });
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [activeContactId, setActiveContactId] = useState<string | null>(null);
@@ -47,27 +55,36 @@ export function App() {
 
   // Restore Supabase session
   useEffect(() => {
-    if (!isSupabaseConfigured || !supabase) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setAuthLoading(false);
+      return;
+    }
 
     supabase.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user;
       if (sessionUser) {
         setUserId(sessionUser.id);
-        setUserProfile({
-          name: 'You',
-          phone: sessionUser.phone ?? 'Connected',
-          bio: 'Available',
-          avatarColor: '#3B82F6',
+        setUserProfile((prev) => {
+          const next = prev ?? {
+            name: 'You',
+            phone: sessionUser.phone ?? 'Connected',
+            bio: 'Available',
+            avatarColor: '#3B82F6',
+          };
+          localStorage.setItem('pulse_user_profile', JSON.stringify(next));
+          return next;
         });
       }
+      setAuthLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (session?.user) {
         setUserId(session.user.id);
-      } else {
+      } else if (event === 'SIGNED_OUT') {
         setUserId(null);
         setUserProfile(null);
+        localStorage.removeItem('pulse_user_profile');
       }
     });
 
@@ -209,17 +226,27 @@ export function App() {
     };
   }, [userId]);
 
+  if (authLoading) {
+    return (
+      <div className="h-screen w-screen bg-[#050505] text-white flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-[#222225] border-t-[#3B82F6] animate-spin" />
+      </div>
+    );
+  }
+
   if (!userProfile) {
     return (
       <AuthFlow
-        onAuthenticated={(phone) =>
-          setUserProfile({
+        onAuthenticated={(phone) => {
+          const profile: UserProfile = {
             name: 'You',
             phone,
             bio: 'Available',
             avatarColor: '#3B82F6',
-          })
-        }
+          };
+          localStorage.setItem('pulse_user_profile', JSON.stringify(profile));
+          setUserProfile(profile);
+        }}
       />
     );
   }
@@ -423,6 +450,7 @@ export function App() {
           onClose={() => setShowProfileModal(false)}
           onSave={async (updated) => {
             setUserProfile(updated);
+            localStorage.setItem('pulse_user_profile', JSON.stringify(updated));
             setShowProfileModal(false);
             if (isSupabaseConfigured && supabase && userId) {
               await supabase.from('profiles').upsert({
