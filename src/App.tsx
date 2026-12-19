@@ -279,6 +279,8 @@ export function App() {
             created_at: string;
           };
           if (m.sender_id !== userId && m.recipient_id !== userId) return;
+          // Ignore own inserts (already added optimistically)
+          if (m.sender_id === userId) return;
 
           const peerId = m.sender_id === userId ? m.recipient_id : m.sender_id;
           const newMsg: Message = {
@@ -463,6 +465,15 @@ export function App() {
     setContacts((prev) =>
       prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
     );
+    if (isSupabaseConfigured && supabase && userId) {
+      supabase
+        .from('messages')
+        .update({ read: true })
+        .eq('sender_id', id)
+        .eq('recipient_id', userId)
+        .eq('read', false)
+        .then(() => {});
+    }
   };
 
   const handleSendMessage = async (text: string, media?: MediaPayload) => {
@@ -482,7 +493,7 @@ export function App() {
       sender: 'me',
       text,
       timestamp: now,
-      read: true,
+      read: false,
       mediaUrl: media?.mediaUrl,
       mediaType: media?.mediaType,
       fileName: media?.fileName,
@@ -502,26 +513,34 @@ export function App() {
     );
 
     if (isSupabaseConfigured && supabase && userId) {
-      const { error } = await supabase.from('messages').insert({
-        sender_id: userId,
-        recipient_id: activeContactId,
-        body: previewText,
-        is_system: false,
-        media_url: media?.mediaUrl ?? null,
-        media_type: media?.mediaType ?? null,
-        file_name: media?.fileName ?? null,
-      });
-      if (error) {
-        // Fallback if media columns haven't been added to public.messages yet
-        const { error: fallbackErr } = await supabase.from('messages').insert({
+      const { data: inserted, error } = await supabase
+        .from('messages')
+        .insert({
           sender_id: userId,
           recipient_id: activeContactId,
           body: previewText,
           is_system: false,
-        });
-        if (fallbackErr) {
-          console.error('Failed to save message:', fallbackErr.message);
-        }
+          media_url: media?.mediaUrl ?? null,
+          media_type: media?.mediaType ?? null,
+          file_name: media?.fileName ?? null,
+        })
+        .select('id')
+        .single();
+      if (inserted?.id) {
+        setContacts((prev) =>
+          prev.map((c) =>
+            c.id === activeContactId
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === tempId ? { ...m, id: inserted.id } : m
+                  ),
+                }
+              : c
+          )
+        );
+      } else if (error) {
+        console.error('Failed to save message:', error.message);
       }
     }
   };

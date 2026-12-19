@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Check,
   CheckCheck,
   FileText,
   Mic,
@@ -244,12 +245,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     }`}
                 >
                   <span>{msg.timestamp}</span>
-                  {isMe && (
-                    <CheckCheck
-                      className={`w-3.5 h-3.5 ${msg.read ? 'text-white' : 'text-white/60'
-                        }`}
-                    />
-                  )}
+                  {isMe &&
+                    (msg.read ? (
+                      <CheckCheck className="w-3.5 h-3.5 text-sky-300" />
+                    ) : msg.id.startsWith('msg-') ? (
+                      <Check className="w-3.5 h-3.5 text-white/60" />
+                    ) : (
+                      <CheckCheck className="w-3.5 h-3.5 text-white/70" />
+                    ))}
                 </div>
               </div>
             </div>
