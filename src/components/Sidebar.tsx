@@ -41,7 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact purpo
 
   useEffect(() => {
-    if (!showNewChates || !isSupabaseConfigured || !supabase) {
+    if (!showNewChat || !isSupabaseConfigured || !supabase) {
       setRemoteMatches([]);
       return;
     }
@@ -161,7 +161,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <button
           type="button"
-          onClick={() => setShowNewChat(true)}
+          onClick={() => setShowNewChat(true)}//new chat purposes
           title="Start Chat by Phone Number"
           className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
         >
