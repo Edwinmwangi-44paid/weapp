@@ -168,7 +168,7 @@ export function App() {
           };
         });
 
-        setContacts(mappedContacts);
+        setContacts(mappedContacts);//here we set up contacts for users
         setActiveContactId((prev) => prev ?? mappedContacts[0]?.id ?? null);
       }
 
@@ -227,7 +227,7 @@ export function App() {
             callType: m.call_type,
           };
 
-          setContacts((prev) =>
+          setContacts((prev) =>//
             prev.map((c) => {
               if (c.id !== peerId) return c;
               if (c.messages.some((existing) => existing.id === newMsg.id)) return c;
@@ -347,6 +347,20 @@ export function App() {
     }, 60000);
     return () => clearInterval(timer);
   }, []);
+
+  const handleLogout = async () => {
+    if (isSupabaseConfigured && supabase) {
+      await supabase.auth.signOut();
+    }
+    localStorage.removeItem('pulse_user_profile');
+    setUserId(null);
+    setUserProfile(null);
+    setContacts([]);
+    setStatuses([]);
+    setActiveContactId(null);
+    setMobileShowChat(false);
+    setShowProfileModal(false);
+  };
 
   if (authLoading) {
     return (
@@ -698,6 +712,7 @@ export function App() {
         <ProfileModal
           profile={userProfile}
           onClose={() => setShowProfileModal(false)}
+          onLogout={handleLogout}
           onSave={async (updated) => {
             setUserProfile(updated);
             localStorage.setItem('pulse_user_profile', JSON.stringify(updated));

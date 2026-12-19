@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Check, X } from 'lucide-react';
+import { Camera, Check, LogOut, X } from 'lucide-react';
 import { uploadMedia } from '../lib/media';
 import type { UserProfile } from '../types';
 
@@ -7,6 +7,7 @@ interface ProfileModalProps {
   profile: UserProfile;
   onClose: () => void;
   onSave: (updated: UserProfile) => void;
+  onLogout: () => void;
 }
 
 const AVATAR_COLORS = [
@@ -22,6 +23,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   profile,
   onClose,
   onSave,
+  onLogout,
 }) => {
   const [name, setName] = useState(profile.name);
   const [username, setUsername] = useState(profile.username ?? '');
@@ -195,6 +197,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
         >
           <Check className="w-4 h-4" />
           Save Changes
+        </button>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full h-11 rounded-full bg-[#18181B] border border-[#222225] text-red-400 hover:bg-red-500/10 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+        >
+          <LogOut className="w-4 h-4" />
+          Log Out
         </button>
       </form>
     </div>
