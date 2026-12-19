@@ -10,7 +10,7 @@ export interface Message {
   read?: boolean;
   callType?: CallType;
   mediaUrl?: string;
-  mediaType?: 'image' | 'video' | 'file';
+  mediaType?: 'image' | 'video' | 'audio' | 'file';
   fileName?: string;
 }
 
