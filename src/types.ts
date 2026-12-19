@@ -39,6 +39,7 @@ export interface StatusItem {
   bgColor: string;
   mediaUrl?: string;
   mediaType?: 'image' | 'video';
+  createdAt: number;
   timestamp: string;
   viewed: boolean;
 }

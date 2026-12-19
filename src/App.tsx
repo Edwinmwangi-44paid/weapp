@@ -156,21 +156,26 @@ export function App() {
       }
 
       if (statusesRes.data) {
-        const mappedStatuses: StatusItem[] = statusesRes.data.map((s) => {
-          const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
-          const name = prof?.display_name || 'User';
-          return {
-            id: s.id,
-            contactId: s.user_id,
-            contactName: name,
-            initials: getInitials(name),
-            avatarColor: prof?.avatar_color || '#3B82F6',
-            text: s.text,
-            bgColor: s.bg_color || '#1E3A8A',
-            timestamp: formatTime(s.created_at),
-            viewed: false,
-          };
-        });
+        const nowMs = Date.now();
+        const mappedStatuses: StatusItem[] = statusesRes.data
+          .map((s) => {
+            const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+            const name = prof?.display_name || 'User';
+            const createdAt = new Date(s.created_at).getTime();
+            return {
+              id: s.id,
+              contactId: s.user_id,
+              contactName: name,
+              initials: getInitials(name),
+              avatarColor: prof?.avatar_color || '#3B82F6',
+              text: s.text,
+              bgColor: s.bg_color || '#1E3A8A',
+              createdAt,
+              timestamp: formatTime(s.created_at),
+              viewed: false,
+            };
+          })
+          .filter((s) => nowMs - s.createdAt < 24 * 60 * 60 * 1000);
         setStatuses(mappedStatuses);
       }
     };
@@ -225,6 +230,15 @@ export function App() {
       supabase?.removeChannel(channel);
     };
   }, [userId]);
+
+  // Prune statuses older than 24 hours every minute
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+      setStatuses((prev) => prev.filter((s) => s.createdAt > cutoff));
+    }, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   if (authLoading) {
     return (
@@ -371,8 +385,9 @@ export function App() {
     media?: { mediaUrl: string; mediaType: 'image' | 'video' }
   ) => {
     const initials = getInitials(userProfile.name);
+    const createdAt = Date.now();
     const newStatus: StatusItem = {
-      id: `st-${Date.now()}`,
+      id: `st-${createdAt}`,
       contactId: userId ?? 'me',
       contactName: userProfile.name,
       initials,
@@ -381,6 +396,7 @@ export function App() {
       bgColor,
       mediaUrl: media?.mediaUrl,
       mediaType: media?.mediaType,
+      createdAt,
       timestamp: 'Just now',
       viewed: false,
     };

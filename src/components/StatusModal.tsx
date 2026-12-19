@@ -1,7 +1,17 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Send, X } from 'lucide-react';
 import { getMediaType, uploadMedia } from '../lib/media';
 import type { StatusItem } from '../types';
+
+export function formatRelativeTime(createdAt: number, nowMs = Date.now()): string {
+  const diffSec = Math.max(0, Math.floor((nowMs - createdAt) / 1000));
+  if (diffSec < 60) return 'Just now';
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return 'Expired';
+}
 
 interface StatusViewerModalProps {
   status: StatusItem;
@@ -12,6 +22,12 @@ export const StatusViewerModal: React.FC<StatusViewerModalProps> = ({
   status,
   onClose,
 }) => {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
   return (
     <div className="fixed inset-0 z-50 bg-[#050505]/95 backdrop-blur-xl flex items-center justify-center p-4">
       <div
@@ -36,7 +52,9 @@ export const StatusViewerModal: React.FC<StatusViewerModalProps> = ({
                 <h3 className="text-sm font-semibold text-white">
                   {status.contactName}
                 </h3>
-                <p className="text-xs text-white/70">{status.timestamp}</p>
+                <p className="text-xs text-white/70">
+                  {formatRelativeTime(status.createdAt, now)}
+                </p>
               </div>
             </div>
 
