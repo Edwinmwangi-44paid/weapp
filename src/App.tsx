@@ -43,9 +43,18 @@ export function App() {
       return null;
     }
   });
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [contacts, setContacts] = useState<Contact[]>(() => {
+    try {
+      const saved = localStorage.getItem('pulse_contacts');
+      return saved ? (JSON.parse(saved) as Contact[]) : [];
+    } catch {
+      return [];
+    }
+  });
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
-  const [activeContactId, setActiveContactId] = useState<string | null>(null);
+  const [activeContactId, setActiveContactId] = useState<string | null>(() => {
+    return localStorage.getItem('pulse_active_contact');
+  });
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
@@ -66,6 +75,19 @@ export function App() {
   const [viewingStatus, setViewingStatus] = useState<StatusItem | null>(null);
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+
+  // Persist contacts & active chat locally (WhatsApp Web-style instant cache)
+  useEffect(() => {
+    if (contacts.length > 0) {
+      localStorage.setItem('pulse_contacts', JSON.stringify(contacts));
+    }
+  }, [contacts]);
+
+  useEffect(() => {
+    if (activeContactId) {
+      localStorage.setItem('pulse_active_contact', activeContactId);
+    }
+  }, [activeContactId]);
 
   // Restore Supabase session
   useEffect(() => {
@@ -369,6 +391,8 @@ export function App() {
       await supabase.auth.signOut();
     }
     localStorage.removeItem('pulse_user_profile');
+    localStorage.removeItem('pulse_contacts');
+    localStorage.removeItem('pulse_active_contact');
     setUserId(null);
     setUserProfile(null);
     setContacts([]);
