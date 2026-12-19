@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Send, X } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ImagePlus, Send, X } from 'lucide-react';
+import { getMediaType, uploadMedia } from '../lib/media';
 import type { StatusItem } from '../types';
 
 interface StatusViewerModalProps {
@@ -51,10 +52,27 @@ export const StatusViewerModal: React.FC<StatusViewerModalProps> = ({
         </div>
 
         {/* Status Content */}
-        <div className="my-auto text-center px-4">
-          <p className="text-2xl sm:text-3xl font-semibold text-white leading-snug">
-            {status.text}
-          </p>
+        <div className="my-auto text-center px-4 flex flex-col items-center gap-4">
+          {status.mediaUrl && status.mediaType === 'image' && (
+            <img
+              src={status.mediaUrl}
+              alt="Status media"
+              className="max-h-[45vh] w-full object-contain rounded-2xl"
+            />
+          )}
+          {status.mediaUrl && status.mediaType === 'video' && (
+            <video
+              src={status.mediaUrl}
+              controls
+              autoPlay
+              className="max-h-[45vh] w-full rounded-2xl"
+            />
+          )}
+          {status.text && (
+            <p className="text-2xl sm:text-3xl font-semibold text-white leading-snug">
+              {status.text}
+            </p>
+          )}
         </div>
 
         <div className="text-center text-xs text-white/60">
@@ -67,7 +85,11 @@ export const StatusViewerModal: React.FC<StatusViewerModalProps> = ({
 
 interface CreateStatusModalProps {
   onClose: () => void;
-  onPost: (text: string, bgColor: string) => void;
+  onPost: (
+    text: string,
+    bgColor: string,
+    media?: { mediaUrl: string; mediaType: 'image' | 'video' }
+  ) => void;
 }
 
 const STATUS_COLORS = [
@@ -85,12 +107,31 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
 }) => {
   const [text, setText] = useState('');
   const [bgColor, setBgColor] = useState(STATUS_COLORS[0]);
+  const [mediaUrl, setMediaUrl] = useState<string | undefined>();
+  const [mediaType, setMediaType] = useState<'image' | 'video' | undefined>();
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const url = await uploadMedia(file, 'chat');
+    const type = getMediaType(file);
+    setMediaUrl(url);
+    setMediaType(type === 'video' ? 'video' : 'image');
+    setUploading(false);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = text.trim();
-    if (!trimmed) return;
-    onPost(trimmed, bgColor);
+    if (!trimmed && !mediaUrl) return;
+    onPost(
+      trimmed,
+      bgColor,
+      mediaUrl && mediaType ? { mediaUrl, mediaType } : undefined
+    );
   };
 
   return (
@@ -112,14 +153,28 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
         </div>
 
         <div
-          className="rounded-2xl p-6 min-h-[180px] flex items-center justify-center border border-white/10 transition-colors"
+          className="rounded-2xl p-6 min-h-[180px] flex flex-col items-center justify-center gap-3 border border-white/10 transition-colors"
           style={{ backgroundColor: bgColor }}
         >
+          {mediaUrl && mediaType === 'image' && (
+            <img
+              src={mediaUrl}
+              alt="Status preview"
+              className="max-h-48 w-full object-contain rounded-xl"
+            />
+          )}
+          {mediaUrl && mediaType === 'video' && (
+            <video
+              src={mediaUrl}
+              controls
+              className="max-h-48 w-full rounded-xl"
+            />
+          )}
           <textarea
-            rows={3}
+            rows={mediaUrl ? 2 : 3}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Type a status update..."
+            placeholder={mediaUrl ? 'Add a caption...' : 'Type a status update...'}
             maxLength={140}
             className="w-full bg-transparent text-center text-xl font-semibold text-white placeholder-white/50 resize-none focus:outline-none"
           />
@@ -127,6 +182,22 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*,video/*"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              aria-label="Upload status media"
+              className="w-8 h-8 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white cursor-pointer"
+            >
+              <ImagePlus className="w-4 h-4" />
+            </button>
             {STATUS_COLORS.map((color) => (
               <button
                 key={color}
@@ -143,9 +214,9 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({
 
           <button
             type="submit"
-            disabled={!text.trim()}
+            disabled={!text.trim() && !mediaUrl}
             className={`px-5 h-10 rounded-full text-sm font-semibold flex items-center gap-2 transition-all ${
-              text.trim()
+              text.trim() || mediaUrl
                 ? 'bg-[#3B82F6] text-white hover:bg-[#2563EB] cursor-pointer'
                 : 'bg-[#18181B] text-[#8E8E93] border border-[#222225] cursor-not-allowed'
             }`}

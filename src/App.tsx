@@ -365,7 +365,11 @@ export function App() {
     );
   };
 
-  const handlePostStatus = async (text: string, bgColor: string) => {
+  const handlePostStatus = async (
+    text: string,
+    bgColor: string,
+    media?: { mediaUrl: string; mediaType: 'image' | 'video' }
+  ) => {
     const initials = getInitials(userProfile.name);
     const newStatus: StatusItem = {
       id: `st-${Date.now()}`,
@@ -375,6 +379,8 @@ export function App() {
       avatarColor: userProfile.avatarColor,
       text,
       bgColor,
+      mediaUrl: media?.mediaUrl,
+      mediaType: media?.mediaType,
       timestamp: 'Just now',
       viewed: false,
     };
@@ -385,7 +391,7 @@ export function App() {
     if (isSupabaseConfigured && supabase && userId) {
       await supabase.from('statuses').insert({
         user_id: userId,
-        text,
+        text: text || (media?.mediaType === 'video' ? '🎥 Video' : '📷 Photo'),
         bg_color: bgColor,
       });
     }
