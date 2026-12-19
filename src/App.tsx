@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Peer, { type MediaConnection } from 'peerjs';
 import { AuthFlow } from './components/AuthFlow';
 import { CallOverlay } from './components/CallOverlay';
 import { ChatWindow, type MediaPayload } from './components/ChatWindow';
@@ -48,7 +49,20 @@ export function App() {
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [activeCall, setActiveCall] = useState<CallType | null>(null);
+  const [activeCall, setActiveCall] = useState<{
+    peerId: string;
+    peerName: string;
+    peerInitials: string;
+    peerColor: string;
+    callType: CallType;
+    direction: 'outgoing' | 'incoming';
+    isConnected: boolean;
+  } | null>(null);
+  const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const peerRef = useRef<Peer | null>(null);
+  const mediaConnRef = useRef<MediaConnection | null>(null);
+  const signalingChannelRef = useRef<ReturnType<NonNullable<typeof supabase>['channel']> | null>(null);
   const [viewingStatus, setViewingStatus] = useState<StatusItem | null>(null);
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -234,6 +248,97 @@ export function App() {
     };
   }, [userId]);
 
+  // Initialize PeerJS & Supabase Realtime Broadcast signaling
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !userId) return;
+
+    const iceServers: RTCIceServer[] = [
+      { urls: 'stun:stun.l.google.com:19302' },
+    ];
+    const turnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+    if (turnUrl) {
+      iceServers.push({
+        urls: turnUrl,
+        username: import.meta.env.VITE_TURN_USERNAME as string | undefined,
+        credential: import.meta.env.VITE_TURN_CREDENTIAL as string | undefined,
+      });
+    }
+
+    const peer = new Peer(userId, { config: { iceServers } });
+    peerRef.current = peer;
+
+    peer.on('call', (call) => {
+      mediaConnRef.current = call;
+      setLocalStream((currentLocal) => {
+        call.answer(currentLocal ?? undefined);
+        return currentLocal;
+      });
+      call.on('stream', (remote) => {
+        setRemoteStream(remote);
+        setActiveCall((prev) => (prev ? { ...prev, isConnected: true } : prev));
+      });
+    });
+
+    const channel = supabase.channel('calls-signaling');
+    signalingChannelRef.current = channel;
+
+    channel
+      .on('broadcast', { event: 'incoming-call' }, ({ payload }) => {
+        if (payload.toUserId !== userId) return;
+        setActiveCall({
+          peerId: payload.fromUserId,
+          peerName: payload.fromName || 'Incoming Caller',
+          peerInitials: getInitials(payload.fromName || 'IC'),
+          peerColor: '#3B82F6',
+          callType: payload.callType === 'video' ? 'video' : 'voice',
+          direction: 'incoming',
+          isConnected: false,
+        });
+      })
+      .on('broadcast', { event: 'call-accepted' }, async ({ payload }) => {
+        if (payload.toUserId !== userId) return;
+        try {
+          const isVideo = payload.callType === 'video';
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: isVideo,
+          });
+          setLocalStream(stream);
+          const call = peer.call(payload.fromUserId, stream);
+          mediaConnRef.current = call;
+          call.on('stream', (remote) => {
+            setRemoteStream(remote);
+            setActiveCall((prev) => (prev ? { ...prev, isConnected: true } : prev));
+          });
+        } catch {
+          alert('Camera or microphone permission was denied.');
+        }
+      })
+      .on('broadcast', { event: 'call-ended' }, ({ payload }) => {
+        if (payload.toUserId !== userId) return;
+        cleanupCallMedia();
+        setActiveCall(null);
+      })
+      .subscribe();
+
+    return () => {
+      peer.destroy();
+      peerRef.current = null;
+      supabase?.removeChannel(channel);
+      signalingChannelRef.current = null;
+    };
+  }, [userId]);
+
+  const cleanupCallMedia = () => {
+    mediaConnRef.current?.close();
+    mediaConnRef.current = null;
+    setLocalStream((prev) => {
+      prev?.getTracks().forEach((t) => t.stop());
+      return null;
+    });
+    setRemoteStream(null);
+  };
+
   // Prune statuses older than 24 hours every minute
   useEffect(() => {
     const timer = setInterval(() => {
@@ -328,19 +433,77 @@ export function App() {
     }
   };
 
-  const handleEndCall = async (durationSeconds: number) => {
-    if (!activeContactId || !activeCall) {
-      setActiveCall(null);
-      return;
+  const handleStartCall = (type: CallType) => {
+    if (!activeContact) return;
+    setActiveCall({
+      peerId: activeContact.id,
+      peerName: activeContact.name,
+      peerInitials: activeContact.initials,
+      peerColor: activeContact.avatarColor,
+      callType: type,
+      direction: 'outgoing',
+      isConnected: false,
+    });
+
+    signalingChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'incoming-call',
+      payload: {
+        fromUserId: userId,
+        fromName: userProfile.name,
+        toUserId: activeContact.id,
+        callType: type === 'video' ? 'video' : 'audio',
+      },
+    });
+  };
+
+  const handleAcceptCall = async () => {
+    if (!activeCall) return;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: activeCall.callType === 'video',
+      });
+      setLocalStream(stream);
+      setActiveCall((prev) => (prev ? { ...prev, isConnected: true } : prev));
+      signalingChannelRef.current?.send({
+        type: 'broadcast',
+        event: 'call-accepted',
+        payload: {
+          fromUserId: userId,
+          toUserId: activeCall.peerId,
+          callType: activeCall.callType,
+        },
+      });
+    } catch {
+      alert('Camera or microphone permission was denied.');
     }
+  };
+
+  const handleEndCall = async (durationSeconds: number) => {
+    if (!activeCall) return;
+    const targetPeerId = activeCall.peerId;
+    const callType = activeCall.callType;
+
+    signalingChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'call-ended',
+      payload: { toUserId: targetPeerId },
+    });
+
+    cleanupCallMedia();
 
     const mins = Math.floor(durationSeconds / 60)
       .toString()
       .padStart(2, '0');
     const secs = (durationSeconds % 60).toString().padStart(2, '0');
-    const label = activeCall === 'video' ? 'Video call' : 'Voice call';
+    const label = callType === 'video' ? 'Video call' : 'Voice call';
     const summary =
-      durationSeconds > 0 ? `${label} · ${mins}:${secs}` : `${label} · Cancelled`;
+      durationSeconds > 0
+        ? `${label} · ${mins}:${secs}`
+        : activeCall.direction === 'incoming'
+          ? `Missed ${label.toLowerCase()}`
+          : `${label} · Cancelled`;
     const now = formatTime();
 
     const sysMsg: Message = {
@@ -348,12 +511,12 @@ export function App() {
       sender: 'system',
       text: summary,
       timestamp: now,
-      callType: activeCall,
+      callType,
     };
 
     setContacts((prev) =>
       prev.map((c) =>
-        c.id === activeContactId
+        c.id === targetPeerId
           ? {
               ...c,
               hasCallHistory: true,
@@ -368,14 +531,50 @@ export function App() {
     if (isSupabaseConfigured && supabase && userId) {
       await supabase.from('messages').insert({
         sender_id: userId,
-        recipient_id: activeContactId,
+        recipient_id: targetPeerId,
         body: summary,
         is_system: true,
-        call_type: activeCall,
+        call_type: callType,
       });
     }
 
     setActiveCall(null);
+  };
+
+  const handleStartChatByPhone = async (phone: string): Promise<string | null> => {
+    if (!isSupabaseConfigured || !supabase) {
+      return 'Supabase is not configured.';
+    }
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('phone', phone)
+      .maybeSingle();
+
+    if (error || !data) {
+      return 'No registered user found with that phone number.';
+    }
+
+    const exists = contacts.find((c) => c.id === data.id);
+    if (!exists) {
+      const newContact: Contact = {
+        id: data.id,
+        name: data.display_name || data.phone,
+        initials: getInitials(data.display_name || data.phone),
+        avatarColor: data.avatar_color || '#3B82F6',
+        avatarUrl: data.avatar_url ?? undefined,
+        online: Boolean(data.online),
+        statusText: data.online ? 'online' : 'last seen recently',
+        lastMessage: 'No messages yet',
+        lastMessageTime: '',
+        unreadCount: 0,
+        messages: [],
+      };
+      setContacts((prev) => [newContact, ...prev]);
+    }
+    setActiveContactId(data.id);
+    setMobileShowChat(true);
+    return null;
   };
 
   const handleViewStatus = (status: StatusItem) => {
@@ -442,6 +641,7 @@ export function App() {
           onOpenProfile={() => setShowProfileModal(true)}
           onViewStatus={handleViewStatus}
           onCreateStatus={() => setShowCreateStatus(true)}
+          onStartChatByPhone={handleStartChatByPhone}
         />
       </div>
 
@@ -455,15 +655,23 @@ export function App() {
           contact={activeContact}
           onBack={() => setMobileShowChat(false)}
           onSendMessage={handleSendMessage}
-          onStartCall={(type) => setActiveCall(type)}
+          onStartCall={handleStartCall}
         />
       </div>
 
       {/* Voice / Video Call Overlay */}
-      {activeCall && activeContact && (
+      {activeCall && (
         <CallOverlay
-          contact={activeContact}
-          callType={activeCall}
+          peerName={activeCall.peerName}
+          peerInitials={activeCall.peerInitials}
+          peerColor={activeCall.peerColor}
+          callType={activeCall.callType}
+          direction={activeCall.direction}
+          isConnected={activeCall.isConnected}
+          localStream={localStream}
+          remoteStream={remoteStream}
+          onAccept={handleAcceptCall}
+          onDecline={() => handleEndCall(0)}
           onEndCall={handleEndCall}
         />
       )}

@@ -13,6 +13,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
   const [phoneInput, setPhoneInput] = useState<string>('');
   const [phoneError, setPhoneError] = useState<string>('');
   const [demoFallback, setDemoFallback] = useState<boolean>(false);
+  const [submitting, setSubmitting] = useState<boolean>(false);
 
   const [otp, setOtp] = useState<string[]>(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState<number>(30);
@@ -39,6 +40,11 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
     if (phoneError) setPhoneError('');
   };
 
+  const toE164 = (code: string, raw: string) => {
+    const digits = raw.replace(/\D/g, '').replace(/^0+/, '');
+    return `${code}${digits}`;
+  };
+
   const handleSendCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const digits = phoneInput.replace(/\D/g, '');
@@ -47,10 +53,14 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       return;
     }
 
+    const e164Phone = toE164(countryCode, phoneInput);
+
     if (isSupabaseConfigured && supabase) {
+      setSubmitting(true);
       const { error } = await supabase.auth.signInWithOtp({
-        phone: `${countryCode}${digits}`,
+        phone: e164Phone,
       });
+      setSubmitting(false);
       if (error) {
         const msg = error.message.toLowerCase();
         if (msg.includes('unsupported phone provider') || msg.includes('phone')) {
@@ -105,20 +115,33 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
     e.preventDefault();
     if (!isOtpComplete) return;
 
+    const e164Phone = toE164(countryCode, phoneInput);
+
     if (isSupabaseConfigured && supabase && !demoFallback) {
-      const digits = phoneInput.replace(/\D/g, '');
-      const { error } = await supabase.auth.verifyOtp({
-        phone: `${countryCode}${digits}`,
+      setSubmitting(true);
+      const { data, error } = await supabase.auth.verifyOtp({
+        phone: e164Phone,
         token: otp.join(''),
         type: 'sms',
       });
       if (error) {
+        setSubmitting(false);
         setPhoneError(error.message);
         return;
       }
+
+      if (data.user) {
+        await supabase.from('profiles').upsert({
+          id: data.user.id,
+          phone: data.user.phone ?? e164Phone,
+          display_name: data.user.phone ?? e164Phone,
+          online: true,
+        });
+      }
+      setSubmitting(false);
     }
 
-    onAuthenticated(`${countryCode} ${phoneInput}`);
+    onAuthenticated(e164Phone);
   };
 
   return (
@@ -178,9 +201,10 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
             <button
               type="submit"
-              className="w-full h-12 rounded-full bg-white text-black font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 active:scale-[0.99] transition-all cursor-pointer"
+              disabled={submitting}
+              className="w-full h-12 rounded-full bg-white text-black font-semibold text-sm flex items-center justify-center gap-2 hover:bg-white/90 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
             >
-              Send Verification Code
+              {submitting ? 'Sending...' : 'Send Verification Code'}
               <ArrowRight className="w-4 h-4" />
             </button>
 

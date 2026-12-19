@@ -1,5 +1,5 @@
-import React from 'react';
-import { Phone, Plus, Search, SquarePen } from 'lucide-react';
+import React, { useState } from 'react';
+import { Phone, Plus, Search, SquarePen, X } from 'lucide-react';
 import type { Contact, FilterTab, StatusItem, UserProfile } from '../types';
 
 interface SidebarProps {
@@ -15,6 +15,7 @@ interface SidebarProps {
   onOpenProfile: () => void;
   onViewStatus: (status: StatusItem) => void;
   onCreateStatus: () => void;
+  onStartChatByPhone: (phone: string) => Promise<string | null>;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -30,7 +31,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenProfile,
   onViewStatus,
   onCreateStatus,
+  onStartChatByPhone,
 }) => {
+  const [showNewChat, setShowNewChat] = useState(false);
+  const [phoneSearch, setPhoneSearch] = useState('');
+  const [phoneSearchError, setPhoneSearchError] = useState('');
+  const [searchingPhone, setSearchingPhone] = useState(false);
+
+  const handleNewChatSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = phoneSearch.trim();
+    if (!trimmed) return;
+    setSearchingPhone(true);
+    setPhoneSearchError('');
+    const err = await onStartChatByPhone(trimmed);
+    setSearchingPhone(false);
+    if (err) {
+      setPhoneSearchError(err);
+    } else {
+      setPhoneSearch('');
+      setShowNewChat(false);
+    }
+  };
   const userInitials =
     userProfile.name//takes the profile setting
       .trim()
@@ -57,7 +79,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside className="w-full md:w-[340px] shrink-0 h-full bg-[#0F0F10] border-r border-[#222225] flex flex-col">
-      {/* Top Bar */}
+      {/* Top Bar - this the top bar of the nav bar */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-[#222225]">
         <div className="flex items-center gap-3">
           <button
@@ -88,7 +110,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
         <button
           type="button"
-          title="New Chat / New Call"
+          onClick={() => setShowNewChat(true)}
+          title="Start Chat by Phone Number"
           className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
         >
           <SquarePen className="w-4 h-4" />
@@ -109,7 +132,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
       </div>
 
-      {/* Statuses Strip */}
+      {/* Statuses Strip   - this feature is for status purpose to view */}
       <div className="px-3.5 py-2 flex items-center gap-3 overflow-x-auto border-b border-[#222225]">
         <button
           type="button"
@@ -157,7 +180,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               key={tab.id}
               type="button"
-              onClick={() => onTabChange(tab.id)}
+              onClick={() => onTabChange(tab.id)}//this  makes the active tab to hightlightes
               className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${isActive
                 ? 'bg-[#3B82F6] text-white'
                 : 'text-[#8E8E93] hover:text-white hover:bg-[#18181B]'
@@ -169,7 +192,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         })}
       </div>
 
-      {/* Conversation List */}
+      {/* Conversation List - where  most of the conversations take place */}
       <div className="flex-1 overflow-y-auto py-1.5 px-2 space-y-0.5">
         {filteredContacts.length === 0 ? (
           <div className="text-center py-12 px-4 text-sm text-[#8E8E93]">
@@ -201,7 +224,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                 </div>
 
-                {/* Details */}
+                {/* Details -this detailsare for the message purposes */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-white truncate">
@@ -234,6 +257,46 @@ export const Sidebar: React.FC<SidebarProps> = ({
           })
         )}
       </div>
+
+      {/* Start Chat by Phone Number Modal */}
+      {showNewChat && (
+        <div className="fixed inset-0 z-50 bg-[#050505]/80 backdrop-blur-md flex items-center justify-center p-4">
+          <form
+            onSubmit={handleNewChatSubmit}
+            className="w-full max-w-sm rounded-3xl bg-[#0F0F10] border border-[#222225] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-white">
+                Start Chat by Phone
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowNewChat(false)}
+                className="w-8 h-8 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="tel"
+              value={phoneSearch}
+              onChange={(e) => setPhoneSearch(e.target.value)}
+              placeholder="+254712345678"
+              className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
+            />
+            {phoneSearchError && (
+              <p className="text-xs text-red-400">{phoneSearchError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={searchingPhone || !phoneSearch.trim()}
+              className="w-full h-11 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {searchingPhone ? 'Searching...' : 'Start Chat'}
+            </button>
+          </form>
+        </div>
+      )}
     </aside>
   );
 };
