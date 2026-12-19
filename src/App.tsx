@@ -112,7 +112,8 @@ export function App() {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
     const loadLiveData = async () => {
-      const [profilesRes, messagesRes, statusesRes] = await Promise.all([
+      const [myProfileRes, profilesRes, messagesRes, statusesRes] = await Promise.all([
+        supabase!.from('profiles').select('*').eq('id', userId).maybeSingle(),
         supabase!.from('profiles').select('*').neq('id', userId),
         supabase!
           .from('messages')
@@ -125,6 +126,20 @@ export function App() {
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false }),
       ]);
+
+      if (myProfileRes.data) {
+        const mp = myProfileRes.data;
+        const loadedProfile: UserProfile = {
+          name: mp.display_name || mp.username || mp.phone || 'You',
+          username: mp.username ?? undefined,
+          phone: mp.phone,
+          bio: mp.bio || 'Available',
+          avatarColor: mp.avatar_color || '#3B82F6',
+          avatarUrl: mp.avatar_url ?? undefined,
+        };
+        setUserProfile(loadedProfile);
+        localStorage.setItem('pulse_user_profile', JSON.stringify(loadedProfile));
+      }
 
       const rawMessages = messagesRes.data ?? [];
 
@@ -718,7 +733,7 @@ export function App() {
             localStorage.setItem('pulse_user_profile', JSON.stringify(updated));
             setShowProfileModal(false);
             if (isSupabaseConfigured && supabase && userId) {
-              await supabase.from('profiles').upsert({
+              const { error } = await supabase.from('profiles').upsert({
                 id: userId,
                 phone: updated.phone,
                 username: updated.username ?? null,
@@ -727,6 +742,9 @@ export function App() {
                 avatar_color: updated.avatarColor,
                 avatar_url: updated.avatarUrl ?? null,
               });
+              if (error) {
+                alert(`Failed to save profile to Supabase: ${error.message}`);
+              }
             }
           }}
         />
