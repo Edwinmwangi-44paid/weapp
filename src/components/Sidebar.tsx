@@ -7,6 +7,7 @@ interface SidebarProps {
   contacts: Contact[];
   statuses: StatusItem[];
   userProfile: UserProfile;
+  currentUserId: string | null;
   activeContactId: string | null;
   searchQuery: string;
   activeTab: FilterTab;
@@ -23,6 +24,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   contacts,
   statuses,
   userProfile,
+  currentUserId,
   activeContactId,
   searchQuery,
   activeTab,
@@ -286,6 +288,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-white truncate">
                       {contact.name}
+                      {currentUserId && contact.id === currentUserId ? ' (You)' : ''}
                     </span>
                     <span className="text-[11px] text-[#8E8E93] shrink-0">
                       {contact.lastMessageTime}

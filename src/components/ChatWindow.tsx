@@ -23,6 +23,7 @@ export interface MediaPayload {
 
 interface ChatWindowProps {
   contact: Contact | null;
+  currentUserId: string | null;
   onBack: () => void;
   onSendMessage: (text: string, media?: MediaPayload) => void;
   onStartCall: (type: CallType) => void;
@@ -30,6 +31,7 @@ interface ChatWindowProps {
 
 export const ChatWindow: React.FC<ChatWindowProps> = ({
   contact,
+  currentUserId,
   onBack,
   onSendMessage,
   onStartCall,
@@ -122,7 +124,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
 
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white truncate">{contact.name}</h2>
+            <h2 className="text-sm font-semibold text-white truncate">
+              {contact.name}
+              {currentUserId && contact.id === currentUserId ? ' (You)' : ''}
+            </h2>
             <p
               className={`text-xs truncate ${contact.statusText === 'online' || contact.statusText === 'typing...'
                 ? 'text-[#3B82F6]'
@@ -257,7 +262,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       <div className="px-3 sm:px-5 py-3 bg-[#0F0F10]/85 backdrop-blur-md border-t border-[#222225] shrink-0">
         <div className="flex items-end gap-2 max-w-4xl mx-auto">
           <input
-            ref={fileInputRef}
+            ref={fileInputRef}// these meant to deal  with layovers 
             type="file"
             accept="image/*,video/*,.pdf,.doc,.docx"
             onChange={handleFileSelect}

@@ -730,6 +730,7 @@ export function App() {
           contacts={contacts}
           statuses={statuses}
           userProfile={userProfile}
+          currentUserId={userId}
           activeContactId={activeContactId}
           searchQuery={searchQuery}
           activeTab={activeTab}
@@ -750,6 +751,7 @@ export function App() {
       >
         <ChatWindow
           contact={activeContact}
+          currentUserId={userId}
           onBack={() => {
             setMobileShowChat(false);
             window.location.hash = '';
