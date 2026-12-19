@@ -44,9 +44,9 @@ alter table public.messages enable row level security;
 alter table public.statuses enable row level security;
 
 -- Profiles policies
+drop policy if exists "Public profiles are viewable by authenticated users" on public.profiles;
 create policy "Public profiles are viewable by authenticated users"
   on public.profiles for select
-  to authenticated
   using (true);
 
 create policy "Users can insert their own profile"
