@@ -133,6 +133,9 @@ export function App() {
               timestamp: formatTime(m.created_at),
               read: m.read,
               callType: m.call_type ?? undefined,
+              mediaUrl: m.media_url ?? undefined,
+              mediaType: m.media_type ?? undefined,
+              fileName: m.file_name ?? undefined,
             }));
 
           const last = thread[thread.length - 1];
@@ -318,6 +321,9 @@ export function App() {
         recipient_id: activeContactId,
         body: previewText,
         is_system: false,
+        media_url: media?.mediaUrl ?? null,
+        media_type: media?.mediaType ?? null,
+        file_name: media?.fileName ?? null,
       });
     }
   };
@@ -409,6 +415,8 @@ export function App() {
         user_id: userId,
         text: text || (media?.mediaType === 'video' ? '🎥 Video' : '📷 Photo'),
         bg_color: bgColor,
+        media_url: media?.mediaUrl ?? null,
+        media_type: media?.mediaType ?? null,
       });
     }
   };
@@ -492,6 +500,7 @@ export function App() {
                 display_name: updated.name,
                 bio: updated.bio,
                 avatar_color: updated.avatarColor,
+                avatar_url: updated.avatarUrl ?? null,
               });
             }
           }}

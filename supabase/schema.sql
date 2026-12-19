@@ -7,6 +7,7 @@ create table if not exists public.profiles (
   display_name text not null default 'You',
   bio text not null default 'Available',
   avatar_color text not null default '#3B82F6',
+  avatar_url text,
   online boolean not null default true,
   updated_at timestamptz not null default now()
 );
@@ -18,6 +19,9 @@ create table if not exists public.messages (
   body text not null,
   is_system boolean not null default false,
   call_type text check (call_type in ('voice', 'video')),
+  media_url text,
+  media_type text check (media_type in ('image', 'video', 'file')),
+  file_name text,
   read boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -27,6 +31,8 @@ create table if not exists public.statuses (
   user_id uuid references public.profiles(id) on delete cascade not null,
   text text not null,
   bg_color text not null default '#1E3A8A',
+  media_url text,
+  media_type text check (media_type in ('image', 'video')),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '24 hours')
 );
@@ -73,3 +79,17 @@ create policy "Users can post their own statuses"
   on public.statuses for insert
   to authenticated
   with check (auth.uid() = user_id);
+
+-- Storage bucket for avatars, chat media, and statuses
+insert into storage.buckets (id, name, public)
+values ('media', 'media', true)
+on conflict (id) do nothing;
+
+create policy "Public can view media"
+  on storage.objects for select
+  using (bucket_id = 'media');
+
+create policy "Authenticated users can upload media"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'media');
