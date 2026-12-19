@@ -158,7 +158,7 @@ export function App() {
     const loadLiveData = async () => {
       const [myProfileRes, profilesRes, messagesRes, statusesRes] = await Promise.all([
         supabase!.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase!.from('profiles').select('*').neq('id', userId),
+        supabase!.from('profiles').select('*'),
         supabase!
           .from('messages')
           .select('*')
@@ -184,6 +184,9 @@ export function App() {
         setUserProfile(loadedProfile);
         localStorage.setItem('pulse_user_profile', JSON.stringify(loadedProfile));
       }
+
+      if (profilesRes.error) console.error('Profiles load error:', profilesRes.error.message);
+      if (messagesRes.error) console.error('Messages load error:', messagesRes.error.message);
 
       const rawMessages = messagesRes.data ?? [];
 
