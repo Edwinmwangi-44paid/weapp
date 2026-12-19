@@ -38,37 +38,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [phoneSearch, setPhoneSearch] = useState('');
   const [phoneSearchError, setPhoneSearchError] = useState('');
   const [searchingPhone, setSearchingPhone] = useState(false);
-  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact pur
+  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact purpo
 
   useEffect(() => {
-    if (!showNewChat || !isSupabaseConfigured || !supabase) {
+    if (!showNewChates || !isSupabaseConfigured || !supabase) {
       setRemoteMatches([]);
       return;
     }
     const q = phoneSearch.trim().replace(/^@/, '');
     const timer = setTimeout(async () => {
-      if (!q) {
-        setRemoteMatches([]);
-        return;
-      }
       setSearchingPhone(true);
-      let { data, error } = await supabase!
-        .from('profiles')
-        .select('*')
-        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%,phone.ilike.%${q}%`)
-        .limit(10);
+      let query = supabase!.from('profiles').select('*').limit(15);
+      if (q) {
+        query = query.or(
+          `username.ilike.%${q}%,display_name.ilike.%${q}%,phone.ilike.%${q}%`
+        );
+      }
+      let { data, error } = await query;
 
-      if (error) {
+      if (error && q) {
         const fallback = await supabase!
           .from('profiles')
           .select('*')
           .or(`display_name.ilike.%${q}%,phone.ilike.%${q}%`)
-          .limit(10);
+          .limit(15);
         data = fallback.data;
       }
       setSearchingPhone(false);
       if (data) {
-        setRemoteMatches(
+        setRemoteMatches(//for matches
           data.map((p) => ({
             id: p.id,
             name: p.display_name || p.username || p.phone,
@@ -95,7 +93,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     e.preventDefault();
     const trimmed = phoneSearch.trim();
     if (!trimmed) return;
-    setSearchingPhone(true);
+    setSearchingPhone(true);//sesrch for phone
     setPhoneSearchError('');
     const err = await onStartChatByPhone(trimmed);
     setSearchingPhone(false);
