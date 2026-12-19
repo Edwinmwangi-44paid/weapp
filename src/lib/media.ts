@@ -25,8 +25,8 @@ export async function uploadMedia(
     }
   }
 
-  // Fallback to persistent Data URL for images so avatars survive page reloads
-  if (file.type.startsWith('image/') && file.size <= 2 * 1024 * 1024) {
+  // Fallback to persistent Data URL (up to 5MB) so files/audio/images survive reloads
+  if (file.size <= 5 * 1024 * 1024) {
     return fileToDataUrl(file);
   }
 

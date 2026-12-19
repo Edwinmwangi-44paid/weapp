@@ -376,16 +376,26 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 {msg.mediaUrl && msg.mediaType === 'file' && (
                   <a
                     href={msg.mediaUrl}
-                    download={msg.fileName}
-                    className="flex items-center gap-2 px-3 py-2 rounded-xl bg-black/20 hover:bg-black/30 mb-1.5 text-xs underline"
+                    download={msg.fileName || 'attachment'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-black/25 hover:bg-black/35 mb-1 text-xs font-medium text-white no-underline transition-colors"
                   >
-                    <FileText className="w-4 h-4 shrink-0" />
+                    <div className="w-8 h-8 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center shrink-0">
+                      <FileText className="w-4 h-4 text-[#3B82F6]" />
+                    </div>
                     <span className="truncate">{msg.fileName || 'Attachment'}</span>
                   </a>
                 )}
-                {msg.text && (
-                  <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-                )}
+                {msg.text &&
+                  !(
+                    msg.mediaUrl &&
+                    (msg.text === '📷 Photo' ||
+                      msg.text === '🎥 Video' ||
+                      msg.text.startsWith('📎 '))
+                  ) && (
+                    <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                  )}
                 <div
                   className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
                     }`}
