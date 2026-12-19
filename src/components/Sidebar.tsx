@@ -38,7 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [phoneSearch, setPhoneSearch] = useState('');
   const [phoneSearchError, setPhoneSearchError] = useState('');
   const [searchingPhone, setSearchingPhone] = useState(false);
-  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);
+  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact pur
 
   useEffect(() => {
     if (!showNewChat || !isSupabaseConfigured || !supabase) {
@@ -52,11 +52,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
         return;
       }
       setSearchingPhone(true);
-      const { data } = await supabase!
+      let { data, error } = await supabase!
         .from('profiles')
         .select('*')
         .or(`username.ilike.%${q}%,display_name.ilike.%${q}%,phone.ilike.%${q}%`)
         .limit(10);
+
+      if (error) {
+        const fallback = await supabase!
+          .from('profiles')
+          .select('*')
+          .or(`display_name.ilike.%${q}%,phone.ilike.%${q}%`)
+          .limit(10);
+        data = fallback.data;
+      }
       setSearchingPhone(false);
       if (data) {
         setRemoteMatches(
