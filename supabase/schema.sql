@@ -70,6 +70,12 @@ create policy "Users can send messages"
   to authenticated
   with check (auth.uid() = sender_id);
 
+create policy "Recipients can mark messages as read"
+  on public.messages for update
+  to authenticated
+  using (recipient_id = auth.uid()::text)
+  with check (recipient_id = auth.uid()::text);
+
 -- Statuses policies
 create policy "Authenticated users can view active statuses"
   on public.statuses for select
