@@ -6,7 +6,6 @@ import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { CreateStatusModal, StatusViewerModal } from './components/StatusModal';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import { INITIAL_CONTACTS, INITIAL_STATUSES } from './mockData';
 import type {
   CallType,
   Contact,
@@ -16,13 +15,28 @@ import type {
   UserProfile,
 } from './types';
 
-export function App() {
-  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-  const [contacts, setContacts] = useState<Contact[]>(INITIAL_CONTACTS);
-  const [statuses, setStatuses] = useState<StatusItem[]>(INITIAL_STATUSES);
-  const [activeContactId, setActiveContactId] = useState<string | null>(
-    INITIAL_CONTACTS[0]?.id ?? null
+function getInitials(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .slice(0, 2)
+      .join('') || 'U'
   );
+}
+
+function formatTime(iso?: string): string {
+  const date = iso ? new Date(iso) : new Date();
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+export function App() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [statuses, setStatuses] = useState<StatusItem[]>([]);
+  const [activeContactId, setActiveContactId] = useState<string | null>(null);
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
@@ -31,12 +45,14 @@ export function App() {
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
 
+  // Restore Supabase session
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
     supabase.auth.getSession().then(({ data }) => {
       const sessionUser = data.session?.user;
       if (sessionUser) {
+        setUserId(sessionUser.id);
         setUserProfile({
           name: 'You',
           phone: sessionUser.phone ?? 'Connected',
@@ -47,7 +63,10 @@ export function App() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
+      if (session?.user) {
+        setUserId(session.user.id);
+      } else {
+        setUserId(null);
         setUserProfile(null);
       }
     });
@@ -56,6 +75,139 @@ export function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  // Load live profiles, messages, and statuses + subscribe to Realtime
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase || !userId) return;
+
+    const loadLiveData = async () => {
+      const [profilesRes, messagesRes, statusesRes] = await Promise.all([
+        supabase!.from('profiles').select('*').neq('id', userId),
+        supabase!
+          .from('messages')
+          .select('*')
+          .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
+          .order('created_at', { ascending: true }),
+        supabase!
+          .from('statuses')
+          .select('*, profiles(display_name, avatar_color)')
+          .gt('expires_at', new Date().toISOString())
+          .order('created_at', { ascending: false }),
+      ]);
+
+      const rawMessages = messagesRes.data ?? [];
+
+      if (profilesRes.data) {
+        const mappedContacts: Contact[] = profilesRes.data.map((p) => {
+          const thread = rawMessages
+            .filter(
+              (m) =>
+                (m.sender_id === userId && m.recipient_id === p.id) ||
+                (m.sender_id === p.id && m.recipient_id === userId)
+            )
+            .map((m) => ({
+              id: m.id,
+              sender: m.is_system
+                ? ('system' as const)
+                : m.sender_id === userId
+                  ? ('me' as const)
+                  : ('them' as const),
+              text: m.body,
+              timestamp: formatTime(m.created_at),
+              read: m.read,
+              callType: m.call_type ?? undefined,
+            }));
+
+          const last = thread[thread.length - 1];
+          return {
+            id: p.id,
+            name: p.display_name || p.phone,
+            initials: getInitials(p.display_name || p.phone),
+            avatarColor: p.avatar_color || '#3B82F6',
+            online: Boolean(p.online),
+            statusText: p.online ? 'online' : 'last seen recently',
+            lastMessage: last ? last.text : 'No messages yet',
+            lastMessageTime: last ? last.timestamp : '',
+            unreadCount: 0,
+            hasCallHistory: thread.some((m) => m.sender === 'system'),
+            messages: thread,
+          };
+        });
+
+        setContacts(mappedContacts);
+        setActiveContactId((prev) => prev ?? mappedContacts[0]?.id ?? null);
+      }
+
+      if (statusesRes.data) {
+        const mappedStatuses: StatusItem[] = statusesRes.data.map((s) => {
+          const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+          const name = prof?.display_name || 'User';
+          return {
+            id: s.id,
+            contactId: s.user_id,
+            contactName: name,
+            initials: getInitials(name),
+            avatarColor: prof?.avatar_color || '#3B82F6',
+            text: s.text,
+            bgColor: s.bg_color || '#1E3A8A',
+            timestamp: formatTime(s.created_at),
+            viewed: false,
+          };
+        });
+        setStatuses(mappedStatuses);
+      }
+    };
+
+    loadLiveData();
+
+    const channel = supabase
+      .channel('pulse-live')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'messages' },
+        (payload) => {
+          const m = payload.new as {
+            id: string;
+            sender_id: string;
+            recipient_id: string;
+            body: string;
+            is_system: boolean;
+            call_type?: CallType;
+            read: boolean;
+            created_at: string;
+          };
+          if (m.sender_id !== userId && m.recipient_id !== userId) return;
+
+          const peerId = m.sender_id === userId ? m.recipient_id : m.sender_id;
+          const newMsg: Message = {
+            id: m.id,
+            sender: m.is_system ? 'system' : m.sender_id === userId ? 'me' : 'them',
+            text: m.body,
+            timestamp: formatTime(m.created_at),
+            read: m.read,
+            callType: m.call_type,
+          };
+
+          setContacts((prev) =>
+            prev.map((c) => {
+              if (c.id !== peerId) return c;
+              if (c.messages.some((existing) => existing.id === newMsg.id)) return c;
+              return {
+                ...c,
+                lastMessage: newMsg.text,
+                lastMessageTime: newMsg.timestamp,
+                messages: [...c.messages, newMsg],
+              };
+            })
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase?.removeChannel(channel);
+    };
+  }, [userId]);
 
   if (!userProfile) {
     return (
@@ -83,14 +235,12 @@ export function App() {
     );
   };
 
-  const getCurrentTime = () =>
-    new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-  const handleSendMessage = (text: string) => {
+  const handleSendMessage = async (text: string) => {
     if (!activeContactId) return;
-    const now = getCurrentTime();
+    const now = formatTime();
+    const tempId = `msg-${Date.now()}`;
     const newMsg: Message = {
-      id: `msg-${Date.now()}`,
+      id: tempId,
       sender: 'me',
       text,
       timestamp: now,
@@ -101,17 +251,26 @@ export function App() {
       prev.map((c) =>
         c.id === activeContactId
           ? {
-            ...c,
-            lastMessage: text,
-            lastMessageTime: now,
-            messages: [...c.messages, newMsg],
-          }
+              ...c,
+              lastMessage: text,
+              lastMessageTime: now,
+              messages: [...c.messages, newMsg],
+            }
           : c
       )
     );
+
+    if (isSupabaseConfigured && supabase && userId) {
+      await supabase.from('messages').insert({
+        sender_id: userId,
+        recipient_id: activeContactId,
+        body: text,
+        is_system: false,
+      });
+    }
   };
 
-  const handleEndCall = (durationSeconds: number) => {
+  const handleEndCall = async (durationSeconds: number) => {
     if (!activeContactId || !activeCall) {
       setActiveCall(null);
       return;
@@ -124,7 +283,7 @@ export function App() {
     const label = activeCall === 'video' ? 'Video call' : 'Voice call';
     const summary =
       durationSeconds > 0 ? `${label} · ${mins}:${secs}` : `${label} · Cancelled`;
-    const now = getCurrentTime();
+    const now = formatTime();
 
     const sysMsg: Message = {
       id: `call-${Date.now()}`,
@@ -138,15 +297,26 @@ export function App() {
       prev.map((c) =>
         c.id === activeContactId
           ? {
-            ...c,
-            hasCallHistory: true,
-            lastMessage: summary,
-            lastMessageTime: now,
-            messages: [...c.messages, sysMsg],
-          }
+              ...c,
+              hasCallHistory: true,
+              lastMessage: summary,
+              lastMessageTime: now,
+              messages: [...c.messages, sysMsg],
+            }
           : c
       )
     );
+
+    if (isSupabaseConfigured && supabase && userId) {
+      await supabase.from('messages').insert({
+        sender_id: userId,
+        recipient_id: activeContactId,
+        body: summary,
+        is_system: true,
+        call_type: activeCall,
+      });
+    }
+
     setActiveCall(null);
   };
 
@@ -157,18 +327,11 @@ export function App() {
     );
   };
 
-  const handlePostStatus = (text: string, bgColor: string) => {
-    const initials =
-      userProfile.name
-        .trim()
-        .split(/\s+/)
-        .map((p) => p[0]?.toUpperCase() ?? '')
-        .slice(0, 2)
-        .join('') || 'ME';
-
+  const handlePostStatus = async (text: string, bgColor: string) => {
+    const initials = getInitials(userProfile.name);
     const newStatus: StatusItem = {
       id: `st-${Date.now()}`,
-      contactId: 'me',
+      contactId: userId ?? 'me',
       contactName: userProfile.name,
       initials,
       avatarColor: userProfile.avatarColor,
@@ -180,14 +343,23 @@ export function App() {
 
     setStatuses((prev) => [newStatus, ...prev]);
     setShowCreateStatus(false);
+
+    if (isSupabaseConfigured && supabase && userId) {
+      await supabase.from('statuses').insert({
+        user_id: userId,
+        text,
+        bg_color: bgColor,
+      });
+    }
   };
 
   return (
     <div className="h-screen w-screen bg-[#050505] text-white flex overflow-hidden">
       {/* Sidebar */}
       <div
-        className={`${mobileShowChat ? 'hidden md:flex' : 'flex'
-          } w-full md:w-auto h-full`}
+        className={`${
+          mobileShowChat ? 'hidden md:flex' : 'flex'
+        } w-full md:w-auto h-full`}
       >
         <Sidebar
           contacts={contacts}
@@ -207,8 +379,9 @@ export function App() {
 
       {/* Chat Window */}
       <div
-        className={`${mobileShowChat ? 'flex' : 'hidden md:flex'
-          } flex-1 h-full min-w-0`}
+        className={`${
+          mobileShowChat ? 'flex' : 'hidden md:flex'
+        } flex-1 h-full min-w-0`}
       >
         <ChatWindow
           contact={activeContact}
@@ -251,17 +424,14 @@ export function App() {
           onSave={async (updated) => {
             setUserProfile(updated);
             setShowProfileModal(false);
-            if (isSupabaseConfigured && supabase) {
-              const { data } = await supabase.auth.getUser();
-              if (data.user) {
-                await supabase.from('profiles').upsert({
-                  id: data.user.id,
-                  phone: updated.phone,
-                  display_name: updated.name,
-                  bio: updated.bio,
-                  avatar_color: updated.avatarColor,
-                });
-              }
+            if (isSupabaseConfigured && supabase && userId) {
+              await supabase.from('profiles').upsert({
+                id: userId,
+                phone: updated.phone,
+                display_name: updated.name,
+                bio: updated.bio,
+                avatar_color: updated.avatarColor,
+              });
             }
           }}
         />
