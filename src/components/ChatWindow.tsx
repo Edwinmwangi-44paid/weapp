@@ -176,7 +176,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       </header>
 
       {/* Message Feed */}
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3 chat-wallpaper">
         {/* Date Separator */}
         <div className="flex justify-center my-2">
           <span className="px-3 py-1 rounded-full bg-[#0F0F10] border border-[#222225] text-[11px] font-medium text-[#8E8E93]">
@@ -209,7 +209,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             >
               <div
                 className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
-                  ? 'bg-[#2563EB] text-white rounded-br-md'
+                  ? 'bg-emerald-600 text-white rounded-br-md'
                   : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
                   }`}
               >
