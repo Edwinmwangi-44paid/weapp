@@ -40,6 +40,10 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
       if (authError) {
         setSubmitting(false);
+        if (authError.message.toLowerCase().includes('email not confirmed')) {
+          onAuthenticated(trimmedEmail);
+          return;
+        }
         setError(authError.message);
         return;
       }
