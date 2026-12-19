@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Phone, Plus, Search, SquarePen, X } from 'lucide-react';
+import { Moon, Phone, Plus, Search, SquarePen, Sun, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Contact, FilterTab, StatusItem, UserProfile } from '../types';
 
@@ -18,6 +18,8 @@ interface SidebarProps {
   onViewStatus: (status: StatusItem) => void;
   onCreateStatus: () => void;
   onStartChatByPhone: (phone: string) => Promise<string | null>;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -35,6 +37,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onViewStatus,
   onCreateStatus,
   onStartChatByPhone,
+  theme,
+  onToggleTheme,
 }) => {
   const [showNewChat, setShowNewChat] = useState(false);
   const [phoneSearch, setPhoneSearch] = useState('');
@@ -167,14 +171,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowNewChat(true)}//new chat purposes
-          title="Start Chat by Phone Number"
-          className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
-        >
-          <SquarePen className="w-4 h-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+            className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? (
+              <Sun className="w-4 h-4" />
+            ) : (
+              <Moon className="w-4 h-4" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNewChat(true)}
+            title="Start Chat"
+            className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+          >
+            <SquarePen className="w-4 h-4" />
+          </button>
+        </div>
       </div>
 
       {/* Search - this component where the converstion happens */}
@@ -348,7 +366,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="text-xs text-red-400">{phoneSearchError}</p>
             )}
 
-            {/* Live Suggestions / Frequent Contacts List */}
+            {/* Live Suggestions / Frequent Contacts List - this for contact list live chat */}
             <div className="max-h-56 overflow-y-auto space-y-1">
               {(() => {
                 const q = phoneSearch.trim().toLowerCase().replace(/^@/, '');

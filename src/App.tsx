@@ -82,6 +82,14 @@ export function App() {
   const [viewingStatus, setViewingStatus] = useState<StatusItem | null>(null);
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    return (localStorage.getItem('pulse_theme') as 'dark' | 'light') || 'dark';
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('pulse_theme', theme);
+  }, [theme]);
 
   // Persist contacts & active chat locally (WhatsApp Web-style instant cache)
   useEffect(() => {
@@ -763,6 +771,8 @@ export function App() {
           onViewStatus={handleViewStatus}
           onCreateStatus={() => setShowCreateStatus(true)}
           onStartChatByPhone={handleStartChatByPhone}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         />
       </div>
 

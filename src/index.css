@@ -34,3 +34,45 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #333338;
 }
+
+/* Light Mode Theme Overrides */
+html[data-theme="light"],
+html[data-theme="light"] body {
+  background-color: #f4f4f5;
+  color: #09090b;
+}
+
+html[data-theme="light"] .bg-\[\#050505\] {
+  background-color: #f4f4f5 !important;
+}
+
+html[data-theme="light"] .bg-\[\#0F0F10\],
+html[data-theme="light"] .bg-\[\#0F0F10\]\/85 {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-\[\#18181B\],
+html[data-theme="light"] .bg-\[\#18181B\]\/60 {
+  background-color: #f4f4f5 !important;
+}
+
+html[data-theme="light"] .border-\[\#222225\] {
+  border-color: #e4e4e7 !important;
+}
+
+html[data-theme="light"] .text-white {
+  color: #09090b !important;
+}
+
+html[data-theme="light"] .bg-\[\#2563EB\],
+html[data-theme="light"] .bg-\[\#2563EB\] .text-white,
+html[data-theme="light"] .bg-\[\#3B82F6\],
+html[data-theme="light"] .bg-\[\#3B82F6\].text-white,
+html[data-theme="light"] .bg-red-500.text-white,
+html[data-theme="light"] .bg-emerald-500.text-white {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .text-\[\#8E8E93\] {
+  color: #71717a !important;
+}
