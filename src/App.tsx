@@ -452,7 +452,7 @@ export function App() {
     );
 
     if (isSupabaseConfigured && supabase && userId) {
-      await supabase.from('messages').insert({
+      const { error } = await supabase.from('messages').insert({
         sender_id: userId,
         recipient_id: activeContactId,
         body: previewText,
@@ -461,6 +461,18 @@ export function App() {
         media_type: media?.mediaType ?? null,
         file_name: media?.fileName ?? null,
       });
+      if (error) {
+        // Fallback if media columns haven't been added to public.messages yet
+        const { error: fallbackErr } = await supabase.from('messages').insert({
+          sender_id: userId,
+          recipient_id: activeContactId,
+          body: previewText,
+          is_system: false,
+        });
+        if (fallbackErr) {
+          console.error('Failed to save message:', fallbackErr.message);
+        }
+      }
     }
   };
 
