@@ -94,3 +94,24 @@ create policy "Authenticated users can upload media"
   on storage.objects for insert
   to authenticated
   with check (bucket_id = 'media');
+
+-- Auto-create profile on user signup & backfill existing auth.users
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, phone, display_name)
+  values (new.id, coalesce(new.email, new.phone, new.id::text), coalesce(split_part(new.email, '@', 1), new.phone, 'User'))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$ language plpgsql security definer;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+insert into public.profiles (id, phone, display_name)
+select id, coalesce(email, phone, id::text), coalesce(split_part(email, '@', 1), phone, 'User')
+from auth.users
+on conflict (id) do nothing;
