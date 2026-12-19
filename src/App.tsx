@@ -53,9 +53,16 @@ export function App() {
   });
   const [statuses, setStatuses] = useState<StatusItem[]>([]);
   const [activeContactId, setActiveContactId] = useState<string | null>(() => {
+    const hash = window.location.hash;
+    if (hash.startsWith('#chat=')) {
+      return hash.slice(6) || null;
+    }
     return localStorage.getItem('pulse_active_contact');
   });
-  const [mobileShowChat, setMobileShowChat] = useState(false);
+  const [mobileShowChat, setMobileShowChat] = useState<boolean>(() => {
+    const hash = window.location.hash;
+    return hash.startsWith('#chat=') && hash.length > 6;
+  });
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [activeCall, setActiveCall] = useState<{
@@ -88,6 +95,21 @@ export function App() {
       localStorage.setItem('pulse_active_contact', activeContactId);
     }
   }, [activeContactId]);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#chat=') && hash.length > 6) {
+        const id = hash.slice(6);
+        setActiveContactId(id);
+        setMobileShowChat(true);
+      } else {
+        setMobileShowChat(false);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
   // Restore Supabase session
   useEffect(() => {
@@ -434,6 +456,7 @@ export function App() {
   const handleSelectContact = (id: string) => {
     setActiveContactId(id);
     setMobileShowChat(true);
+    window.location.hash = `#chat=${id}`;
     setContacts((prev) =>
       prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
     );
@@ -727,7 +750,10 @@ export function App() {
       >
         <ChatWindow
           contact={activeContact}
-          onBack={() => setMobileShowChat(false)}
+          onBack={() => {
+            setMobileShowChat(false);
+            window.location.hash = '';
+          }}
           onSendMessage={handleSendMessage}
           onStartCall={handleStartCall}
         />
