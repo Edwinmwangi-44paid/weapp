@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Phone, Plus, Search, SquarePen, X } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Contact, FilterTab, StatusItem, UserProfile } from '../types';
 
 interface SidebarProps {
@@ -37,6 +38,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [phoneSearch, setPhoneSearch] = useState('');
   const [phoneSearchError, setPhoneSearchError] = useState('');
   const [searchingPhone, setSearchingPhone] = useState(false);
+  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);
+
+  useEffect(() => {
+    if (!showNewChat || !isSupabaseConfigured || !supabase) {
+      setRemoteMatches([]);
+      return;
+    }
+    const q = phoneSearch.trim().replace(/^@/, '');
+    const timer = setTimeout(async () => {
+      if (!q) {
+        setRemoteMatches([]);
+        return;
+      }
+      setSearchingPhone(true);
+      const { data } = await supabase!
+        .from('profiles')
+        .select('*')
+        .or(`username.ilike.%${q}%,display_name.ilike.%${q}%,phone.ilike.%${q}%`)
+        .limit(10);
+      setSearchingPhone(false);
+      if (data) {
+        setRemoteMatches(
+          data.map((p) => ({
+            id: p.id,
+            name: p.display_name || p.username || p.phone,
+            username: p.username ?? undefined,
+            initials: (p.display_name || p.username || p.phone || 'U')
+              .slice(0, 2)
+              .toUpperCase(),
+            avatarColor: p.avatar_color || '#3B82F6',
+            avatarUrl: p.avatar_url ?? undefined,
+            online: Boolean(p.online),
+            statusText: p.online ? 'online' : 'last seen recently',
+            lastMessage: p.username ? `@${p.username}` : p.phone,
+            lastMessageTime: '',
+            unreadCount: 0,
+            messages: [],
+          }))
+        );
+      }
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [phoneSearch, showNewChat]);
 
   const handleNewChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -281,19 +325,67 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="text"
               value={phoneSearch}
               onChange={(e) => setPhoneSearch(e.target.value)}
-              placeholder="@username or email"
+              placeholder="Type name, @username, or email..."
               className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
             />
             {phoneSearchError && (
               <p className="text-xs text-red-400">{phoneSearchError}</p>
             )}
-            <button
-              type="submit"
-              disabled={searchingPhone || !phoneSearch.trim()}
-              className="w-full h-11 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {searchingPhone ? 'Searching...' : 'Start Chat'}
-            </button>
+
+            {/* Live Suggestions / Frequent Contacts List */}
+            <div className="max-h-56 overflow-y-auto space-y-1">
+              {(() => {
+                const q = phoneSearch.trim().toLowerCase().replace(/^@/, '');
+                const localMatches = contacts.filter(
+                  (c) =>
+                    !q ||
+                    c.name.toLowerCase().includes(q) ||
+                    (c.username && c.username.toLowerCase().includes(q))
+                );
+                const merged = [...localMatches];
+                remoteMatches.forEach((rm) => {
+                  if (!merged.some((m) => m.id === rm.id)) merged.push(rm);
+                });
+
+                if (merged.length === 0) {
+                  return (
+                    <p className="text-xs text-[#8E8E93] text-center py-4">
+                      {searchingPhone ? 'Searching...' : 'No matching users found.'}
+                    </p>
+                  );
+                }
+
+                return merged.map((user) => (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={async () => {
+                      await onStartChatByPhone(user.username || user.name);
+                      setPhoneSearch('');
+                      setShowNewChat(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-2xl hover:bg-[#18181B] text-left transition-colors cursor-pointer"
+                  >
+                    <div
+                      className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white shrink-0"
+                      style={{ backgroundColor: user.avatarColor }}
+                    >
+                      {user.initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium text-white truncate">
+                        {user.name}
+                      </p>
+                      {user.username && (
+                        <p className="text-xs text-[#8E8E93] truncate">
+                          @{user.username}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                ));
+              })()}
+            </div>
           </form>
         </div>
       )}
