@@ -63,6 +63,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           .or(`display_name.ilike.%${q}%,phone.ilike.%${q}%`)
           .limit(15);
         data = fallback.data;
+        error = fallback.error;
+      }
+      if (error) {
+        setPhoneSearchError(error.message);
+      } else {
+        setPhoneSearchError('');
       }
       setSearchingPhone(false);
       if (data) {
@@ -223,7 +229,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ))}
       </div>
 
-      {/* Filter Tabs */}
+      {/* Filter Tabs - this tab  for contant list   */}
       <div className="px-3.5 pb-2 flex items-center gap-1.5 border-b border-[#222225]">
         {tabs.map((tab) => {
           const isActive = activeTab === tab.id;
