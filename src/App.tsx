@@ -155,8 +155,9 @@ export function App() {
           const last = thread[thread.length - 1];
           return {
             id: p.id,
-            name: p.display_name || p.phone,
-            initials: getInitials(p.display_name || p.phone),
+            name: p.display_name || p.username || p.phone,
+            username: p.username ?? undefined,
+            initials: getInitials(p.display_name || p.username || p.phone),
             avatarColor: p.avatar_color || '#3B82F6',
             online: Boolean(p.online),
             statusText: p.online ? 'online' : 'last seen recently',
@@ -321,7 +322,7 @@ export function App() {
       })
       .subscribe();
 
-    return () => {
+    return () => {//return all the  real time channels
       peer.destroy();
       peerRef.current = null;
       supabase?.removeChannel(channel);
