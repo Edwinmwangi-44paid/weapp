@@ -7,12 +7,16 @@ import {
   Mic,
   MoreVertical,
   Paperclip,
+  Pause,
   Phone,
+  Play,
   Search,
   Send,
   Smile,
   Square,
+  Trash2,
   Video,
+  X,
 } from 'lucide-react';
 import { getMediaType, uploadMedia } from '../lib/media';
 import type { CallType, Contact } from '../types';
@@ -23,10 +27,43 @@ export interface MediaPayload {
   fileName: string;
 }
 
-const EMOJI_LIST = [
-  '😀', '😂', '🥹', '😍', '🤩', '😎', '🥳', '🤔',
-  '😅', '😭', '🙏', '🔥', '❤️', '💯', '👍', '👏',
-  '🎉', '✨', '🚀', '🇰🇪', '☕', '🎶', '👀', '🙌',
+const EMOJI_CATEGORIES: { label: string; emojis: string[] }[] = [
+  {
+    label: 'Smileys',
+    emojis: [
+      '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊',
+      '😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜',
+      '🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶',
+      '😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒',
+      '🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸',
+      '😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺',
+      '😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓',
+    ],
+  },
+  {
+    label: 'Gestures',
+    emojis: [
+      '👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘',
+      '🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜',
+      '👏','🙌','👐','🤲','🤝','🙏','💪','🦾','🧠','👀','👁️','🫶',
+    ],
+  },
+  {
+    label: 'Hearts & Fun',
+    emojis: [
+      '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕',
+      '💞','💓','💗','💖','💘','💝','🔥','✨','⭐','🌟','💫','💥',
+      '💯','🎉','🎊','🎈','🎁','🏆','🥇','🎯','🚀','⚡','🌈','☀️',
+    ],
+  },
+  {
+    label: 'Objects',
+    emojis: [
+      '☕','🍵','🍕','🍔','🍟','🌮','🍩','🍪','🎂','🍾','🥂','🍻',
+      '📱','💻','🎧','🎤','📷','🎥','🎵','🎶','📚','✏️','📌','🔒',
+      '🇰🇪','🌍','✈️','🚗','🏠','💼','⏰','💡',
+    ],
+  },
 ];
 
 const STICKER_LIST = [
@@ -53,7 +90,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
+  const [pendingMedia, setPendingMedia] = useState<{
+    file: File;
+    previewUrl: string;
+    mediaType: 'image' | 'video' | 'audio' | 'file';
+  } | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -61,12 +104,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const audioChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    if (!recording) return;
+    if (!recording || paused) return;
     const timer = setInterval(() => {
       setRecordSeconds((s) => s + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [recording]);
+  }, [recording, paused]);
 
   const startRecording = async () => {
     try {
@@ -76,47 +119,83 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       recorder.ondataavailable = (e) => {
         if (e.data.size > 0) audioChunksRef.current.push(e.data);
       };
-      recorder.onstop = async () => {
+      recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
+        if (audioChunksRef.current.length === 0) return;
         const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
         const file = new File([blob], `voice-${Date.now()}.webm`, {
           type: 'audio/webm',
         });
-        const mediaUrl = await uploadMedia(file, 'chat');
-        onSendMessage('', {
-          mediaUrl,
+        setPendingMedia({
+          file,
+          previewUrl: URL.createObjectURL(blob),
           mediaType: 'audio',
-          fileName: file.name,
         });
       };
       mediaRecorderRef.current = recorder;
       recorder.start();
       setRecordSeconds(0);
+      setPaused(false);
       setRecording(true);
     } catch {
       alert('Microphone permission was denied.');
     }
   };
 
-  const stopRecording = () => {
-    mediaRecorderRef.current?.stop();
-    setRecording(false);
+  const togglePauseRecording = () => {
+    const rec = mediaRecorderRef.current;
+    if (!rec) return;
+    if (paused) {
+      rec.resume();
+      setPaused(false);
+    } else {
+      rec.pause();
+      setPaused(true);
+    }
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const stopRecordingToPreview = () => {
+    mediaRecorderRef.current?.stop();
+    setRecording(false);
+    setPaused(false);
+  };
+
+  const cancelRecording = () => {
+    audioChunksRef.current = [];
+    mediaRecorderRef.current?.stop();
+    setRecording(false);
+    setPaused(false);
+  };
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setUploadingMedia(true);
-    const mediaUrl = await uploadMedia(file, 'chat');
-    const mediaType = getMediaType(file);
-    onSendMessage(draft.trim(), {
-      mediaUrl,
-      mediaType,
-      fileName: file.name,
+    setPendingMedia({
+      file,
+      previewUrl: URL.createObjectURL(file),
+      mediaType: getMediaType(file),
     });
-    setDraft('');
-    setUploadingMedia(false);
     e.target.value = '';
+  };
+
+  const handleSendPendingOrText = async () => {
+    const trimmed = draft.trim();
+    if (pendingMedia) {
+      setUploadingMedia(true);
+      const mediaUrl = await uploadMedia(pendingMedia.file, 'chat');
+      onSendMessage(trimmed, {
+        mediaUrl,
+        mediaType: pendingMedia.mediaType,
+        fileName: pendingMedia.file.name,
+      });
+      setPendingMedia(null);
+      setDraft('');
+      setUploadingMedia(false);
+      return;
+    }
+    if (!trimmed) return;
+    onSendMessage(trimmed);
+    setDraft('');
   };
 
   useEffect(() => {
@@ -357,16 +436,25 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               </button>
             </div>
             {pickerTab === 'emojis' ? (
-              <div className="grid grid-cols-6 gap-1.5">
-                {EMOJI_LIST.map((em) => (
-                  <button
-                    key={em}
-                    type="button"
-                    onClick={() => setDraft((d) => d + em)}
-                    className="h-9 rounded-xl hover:bg-[#18181B] text-xl flex items-center justify-center cursor-pointer"
-                  >
-                    {em}
-                  </button>
+              <div className="max-h-60 overflow-y-auto space-y-2.5 pr-1">
+                {EMOJI_CATEGORIES.map((cat) => (
+                  <div key={cat.label}>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#8E8E93] mb-1">
+                      {cat.label}
+                    </p>
+                    <div className="grid grid-cols-7 gap-1">
+                      {cat.emojis.map((em) => (
+                        <button
+                          key={em}
+                          type="button"
+                          onClick={() => setDraft((d) => d + em)}
+                          className="h-8 rounded-lg hover:bg-[#18181B] text-lg flex items-center justify-center cursor-pointer"
+                        >
+                          {em}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -386,6 +474,43 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Pending Media / Voice Note Preview Tray */}
+        {pendingMedia && (
+          <div className="max-w-4xl mx-auto mb-2.5 p-2.5 rounded-2xl bg-[#18181B] border border-[#222225] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              {pendingMedia.mediaType === 'image' && (
+                <img
+                  src={pendingMedia.previewUrl}
+                  alt="Preview"
+                  className="w-12 h-12 rounded-xl object-cover shrink-0"
+                />
+              )}
+              {pendingMedia.mediaType === 'audio' && (
+                <audio
+                  src={pendingMedia.previewUrl}
+                  controls
+                  className="h-9 w-56 sm:w-64"
+                />
+              )}
+              {(pendingMedia.mediaType === 'video' ||
+                pendingMedia.mediaType === 'file') && (
+                <div className="flex items-center gap-2 text-xs text-white truncate">
+                  <FileText className="w-4 h-4 text-[#3B82F6] shrink-0" />
+                  <span className="truncate">{pendingMedia.file.name}</span>
+                </div>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setPendingMedia(null)}
+              aria-label="Discard attachment"
+              className="w-8 h-8 rounded-full bg-[#0F0F10] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -427,27 +552,51 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             </button>
           </div>
 
-          {draft.trim().length > 0 ? (
+          {draft.trim().length > 0 || pendingMedia ? (
             <button
               type="button"
-              onClick={handleSend}
+              onClick={handleSendPendingOrText}
+              disabled={uploadingMedia}
               aria-label="Send message"
-              className="w-10 h-10 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] flex items-center justify-center text-white transition-all active:scale-95 cursor-pointer shrink-0"
+              className="w-10 h-10 rounded-full bg-[#3B82F6] hover:bg-[#2563EB] flex items-center justify-center text-white transition-all active:scale-95 cursor-pointer shrink-0 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
             </button>
           ) : recording ? (
-            <button
-              type="button"
-              onClick={stopRecording}
-              aria-label="Stop and send voice note"
-              className="px-3 h-10 rounded-full bg-red-500 hover:bg-red-600 flex items-center gap-1.5 text-white text-xs font-semibold transition-all cursor-pointer shrink-0"
-            >
-              <Square className="w-3.5 h-3.5 fill-current" />
-              <span className="tabular-nums">
-                {Math.floor(recordSeconds / 60)}:{(recordSeconds % 60).toString().padStart(2, '0')}
-              </span>
-            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={cancelRecording}
+                aria-label="Discard recording"
+                className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={togglePauseRecording}
+                aria-label={paused ? 'Resume recording' : 'Pause recording'}
+                className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-white cursor-pointer"
+              >
+                {paused ? (
+                  <Play className="w-4 h-4" />
+                ) : (
+                  <Pause className="w-4 h-4" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={stopRecordingToPreview}
+                aria-label="Stop and preview voice note"
+                className="px-3 h-10 rounded-full bg-red-500 hover:bg-red-600 flex items-center gap-1.5 text-white text-xs font-semibold transition-all cursor-pointer"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+                <span className="tabular-nums">
+                  {Math.floor(recordSeconds / 60)}:
+                  {(recordSeconds % 60).toString().padStart(2, '0')}
+                </span>
+              </button>
+            </div>
           ) : (
             <button
               type="button"
