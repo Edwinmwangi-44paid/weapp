@@ -373,7 +373,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     key={user.id}
                     type="button"
                     onClick={async () => {
-                      await onStartChatByPhone(user.username || user.name);
+                      await onStartChatByPhone(user.id);
                       setPhoneSearch('');
                       setShowNewChat(false);
                     }}

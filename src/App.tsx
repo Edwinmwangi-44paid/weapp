@@ -577,10 +577,18 @@ export function App() {
       return 'Supabase is not configured.';
     }
     const clean = query.trim().replace(/^@/, '').toLowerCase();
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        query.trim()
+      );
     const { data, error } = await supabase
       .from('profiles')
       .select('*')
-      .or(`username.ilike.${clean},phone.ilike.${query.trim()}`)
+      .or(
+        isUuid
+          ? `id.eq.${query.trim()}`
+          : `username.ilike.${clean},display_name.ilike.${clean},phone.ilike.${query.trim()}`
+      )
       .maybeSingle();
 
     if (error || !data) {
