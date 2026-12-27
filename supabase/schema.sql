@@ -121,3 +121,50 @@ insert into public.profiles (id, phone, display_name)
 select id, coalesce(email, phone, id::text), coalesce(split_part(email, '@', 1), phone, 'User')
 from auth.users
 on conflict (id) do nothing;
+
+-- Groups & Channels
+create table if not exists public.rooms (
+  id uuid default gen_random_uuid() primary key,
+  name text not null,
+  type text not null check (type in ('group', 'channel')),
+  description text not null default '',
+  avatar_color text not null default '#3B82F6',
+  created_by uuid references public.profiles(id) on delete cascade not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.room_members (
+  id uuid default gen_random_uuid() primary key,
+  room_id uuid references public.rooms(id) on delete cascade not null,
+  user_id uuid references public.profiles(id) on delete cascade not null,
+  role text not null default 'member' check (role in ('admin', 'member')),
+  joined_at timestamptz not null default now(),
+  unique(room_id, user_id)
+);
+
+alter table public.rooms enable row level security;
+alter table public.room_members enable row level security;
+
+drop policy if exists "Authenticated users can view rooms" on public.rooms;
+create policy "Authenticated users can view rooms"
+  on public.rooms for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated users can create rooms" on public.rooms;
+create policy "Authenticated users can create rooms"
+  on public.rooms for insert
+  to authenticated
+  with check (auth.uid() = created_by);
+
+drop policy if exists "Authenticated users can view room_members" on public.room_members;
+create policy "Authenticated users can view room_members"
+  on public.room_members for select
+  to authenticated
+  using (true);
+
+drop policy if exists "Authenticated users can add room_members" on public.room_members;
+create policy "Authenticated users can add room_members"
+  on public.room_members for insert
+  to authenticated
+  with check (true);

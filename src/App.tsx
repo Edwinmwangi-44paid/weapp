@@ -3,6 +3,7 @@ import Peer, { type MediaConnection } from 'peerjs';
 import { AuthFlow } from './components/AuthFlow';
 import { CallOverlay } from './components/CallOverlay';
 import { ChatWindow, type MediaPayload } from './components/ChatWindow';
+import { GroupChannelModal } from './components/GroupChannelModal';
 import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { CreateStatusModal, StatusViewerModal } from './components/StatusModal';
@@ -27,13 +28,13 @@ function getInitials(name: string): string {
   );
 }
 
-function formatTime(iso?: string): string {
+function formatTime(iso?: string): string {//function used to format time
   const date = iso ? new Date(iso) : new Date();
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export function App() {
-  const [authLoading, setAuthLoading] = useState(true);
+export function App() {//this for the maaain app
+  const [authLoading, setAuthLoading] = useState(true);//check use and auth function loading for our app
   const [userId, setUserId] = useState<string | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
     try {
@@ -43,10 +44,10 @@ export function App() {
       return null;
     }
   });
-  const [contacts, setContacts] = useState<Contact[]>(() => {
+  const [contacts, setContacts] = useState<Contact[]>(() => {//set up for contacts
     try {
       const saved = localStorage.getItem('pulse_contacts');
-      return saved ? (JSON.parse(saved) as Contact[]) : [];
+      return saved ? (JSON.parse(saved) as Contact[]) : [];//we  load contact from local storage
     } catch {
       return [];
     }
@@ -63,7 +64,7 @@ export function App() {
     const hash = window.location.hash;
     return hash.startsWith('#chat=') && hash.length > 6;
   });
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');// used for usestate to store thingd changes
   const [activeTab, setActiveTab] = useState<FilterTab>('all');
   const [activeCall, setActiveCall] = useState<{
     peerId: string;
@@ -82,6 +83,7 @@ export function App() {
   const [viewingStatus, setViewingStatus] = useState<StatusItem | null>(null);
   const [showCreateStatus, setShowCreateStatus] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showCreateRoom, setShowCreateRoom] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     return (localStorage.getItem('pulse_theme') as 'dark' | 'light') || 'dark';
   });
@@ -104,7 +106,7 @@ export function App() {
     }
   }, [activeContactId]);
 
-  useEffect(() => {
+  useEffect(() => {//use effect for any hashanges
     const onHashChange = () => {
       const hash = window.location.hash;
       if (hash.startsWith('#chat=') && hash.length > 6) {
@@ -126,7 +128,7 @@ export function App() {
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data }) => {//used to get session for user app
       const sessionUser = data.session?.user;
       if (sessionUser) {
         setUserId(sessionUser.id);
@@ -164,27 +166,27 @@ export function App() {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
     const loadLiveData = async () => {
-      const [myProfileRes, profilesRes, messagesRes, statusesRes] = await Promise.all([
+      const [myProfileRes, profilesRes, messagesRes, statusesRes, roomsRes] = await Promise.all([
         supabase!.from('profiles').select('*').eq('id', userId).maybeSingle(),
         supabase!.from('profiles').select('*'),
         supabase!
           .from('messages')
           .select('*')
-          .or(`sender_id.eq.${userId},recipient_id.eq.${userId}`)
           .order('created_at', { ascending: true }),
         supabase!
           .from('statuses')
-          .select('*, profiles(display_name, avatar_color)')
+          .select('*, profiles(display_name, avatar_color), status_views(viewer_id, profiles(display_name))')
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false }),
+        supabase!.from('rooms').select('*').order('created_at', { ascending: false }),
       ]);
 
       if (myProfileRes.data) {
-        const mp = myProfileRes.data;
+        const mp = myProfileRes.data;//this for profile purposes
         const loadedProfile: UserProfile = {
           name: mp.display_name || mp.username || mp.phone || 'You',
           username: mp.username ?? undefined,
-          phone: mp.phone,
+          phone: mp.phone,//this for phone purposes
           bio: mp.bio || 'Available',
           avatarColor: mp.avatar_color || '#3B82F6',
           avatarUrl: mp.avatar_url ?? undefined,
@@ -206,14 +208,14 @@ export function App() {
                 (m.sender_id === userId && m.recipient_id === p.id) ||
                 (m.sender_id === p.id && m.recipient_id === userId)
             )
-            .map((m) => ({
+            .map((m) => ({//maps the system
               id: m.id,
               sender: m.is_system
                 ? ('system' as const)
                 : m.sender_id === userId
                   ? ('me' as const)
                   : ('them' as const),
-              text: m.body,
+              text: m.body,//this for purpose of body
               timestamp: formatTime(m.created_at),
               read: m.read,
               callType: m.call_type ?? undefined,
@@ -239,8 +241,48 @@ export function App() {
           };
         });
 
-        setContacts(mappedContacts);//here we set up contacts for users
-        setActiveContactId((prev) => prev ?? mappedContacts[0]?.id ?? null);
+        const roomContacts: Contact[] = (roomsRes.data ?? []).map((r) => {
+          const thread = rawMessages
+            .filter((m) => m.recipient_id === r.id)
+            .map((m) => {
+              const senderProf = profilesRes.data?.find((p) => p.id === m.sender_id);
+              return {
+                id: m.id,
+                sender: m.is_system
+                  ? ('system' as const)
+                  : m.sender_id === userId
+                    ? ('me' as const)
+                    : ('them' as const),
+                senderName: senderProf?.display_name || senderProf?.username || 'Member',
+                text: m.body,
+                timestamp: formatTime(m.created_at),
+                read: m.read,
+                callType: m.call_type ?? undefined,
+                mediaUrl: m.media_url ?? undefined,
+                mediaType: m.media_type ?? undefined,
+                fileName: m.file_name ?? undefined,
+              };
+            });
+          const last = thread[thread.length - 1];
+          return {
+            id: r.id,
+            name: r.name,
+            chatType: r.type,
+            isAdmin: r.created_by === userId,
+            initials: getInitials(r.name),
+            avatarColor: r.avatar_color || '#3B82F6',
+            online: true,
+            statusText: r.type === 'channel' ? 'Channel' : 'Group',
+            lastMessage: last ? last.text : r.description || `${r.type} created`,
+            lastMessageTime: last ? last.timestamp : '',
+            unreadCount: 0,
+            messages: thread,
+          };
+        });
+
+        const allContacts = [...roomContacts, ...mappedContacts];
+        setContacts(allContacts);
+        setActiveContactId((prev) => prev ?? allContacts[0]?.id ?? null);
       }
 
       if (statusesRes.data) {
@@ -250,6 +292,14 @@ export function App() {
             const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
             const name = prof?.display_name || 'User';
             const createdAt = new Date(s.created_at).getTime();
+            const rawViews = Array.isArray(s.status_views) ? s.status_views : [];
+            const viewers = rawViews.map((v: { viewer_id: string; profiles?: { display_name?: string } | { display_name?: string }[] }) => {
+              const vp = Array.isArray(v.profiles) ? v.profiles[0] : v.profiles;
+              return {
+                id: v.viewer_id,
+                name: vp?.display_name || 'User',
+              };
+            });
             return {
               id: s.id,
               contactId: s.user_id,
@@ -258,9 +308,12 @@ export function App() {
               avatarColor: prof?.avatar_color || '#3B82F6',
               text: s.text,
               bgColor: s.bg_color || '#1E3A8A',
+              mediaUrl: s.media_url ?? undefined,
+              mediaType: s.media_type ?? undefined,
               createdAt,
               timestamp: formatTime(s.created_at),
-              viewed: false,
+              viewed: viewers.some((v: { id: string }) => v.id === userId),
+              viewers,
             };
           })
           .filter((s) => nowMs - s.createdAt < 24 * 60 * 60 * 1000);
@@ -480,7 +533,7 @@ export function App() {
         .eq('sender_id', id)
         .eq('recipient_id', userId)
         .eq('read', false)
-        .then(() => {});
+        .then(() => { });
     }
   };
 
@@ -539,11 +592,11 @@ export function App() {
           prev.map((c) =>
             c.id === activeContactId
               ? {
-                  ...c,
-                  messages: c.messages.map((m) =>
-                    m.id === tempId ? { ...m, id: inserted.id } : m
-                  ),
-                }
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === tempId ? { ...m, id: inserted.id } : m
+                ),
+              }
               : c
           )
         );
@@ -706,11 +759,23 @@ export function App() {
     return null;
   };
 
-  const handleViewStatus = (status: StatusItem) => {
+  const handleViewStatus = async (status: StatusItem) => {
     setViewingStatus(status);
     setStatuses((prev) =>
       prev.map((s) => (s.id === status.id ? { ...s, viewed: true } : s))
     );
+    if (
+      isSupabaseConfigured &&
+      supabase &&
+      userId &&
+      status.contactId !== userId &&
+      !status.id.startsWith('st-')
+    ) {
+      await supabase.from('status_views').upsert(
+        { status_id: status.id, viewer_id: userId },
+        { onConflict: 'status_id,viewer_id' }
+      );
+    }
   };
 
   const handlePostStatus = async (
@@ -741,7 +806,7 @@ export function App() {
     if (isSupabaseConfigured && supabase && userId) {
       await supabase.from('statuses').insert({
         user_id: userId,
-        text: text || (media?.mediaType === 'video' ? '🎥 Video' : '📷 Photo'),
+        text: text || '',
         bg_color: bgColor,
         media_url: media?.mediaUrl ?? null,
         media_type: media?.mediaType ?? null,
@@ -771,6 +836,7 @@ export function App() {
           onViewStatus={handleViewStatus}
           onCreateStatus={() => setShowCreateStatus(true)}
           onStartChatByPhone={handleStartChatByPhone}
+          onOpenCreateRoom={() => setShowCreateRoom(true)}
           theme={theme}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         />
@@ -782,7 +848,7 @@ export function App() {
           } flex-1 h-full min-w-0`}
       >
         <ChatWindow
-          contact={activeContact}
+          contact={activeContact}//this where the chats happens
           currentUserId={userId}
           onBack={() => {
             setMobileShowChat(false);
@@ -802,7 +868,7 @@ export function App() {
           callType={activeCall.callType}
           direction={activeCall.direction}
           isConnected={activeCall.isConnected}
-          localStream={localStream}
+          localStream={localStream}//this for calls
           remoteStream={remoteStream}
           onAccept={handleAcceptCall}
           onDecline={() => handleEndCall(0)}
@@ -813,8 +879,41 @@ export function App() {
       {/* Status Viewer */}
       {viewingStatus && (
         <StatusViewerModal
-          status={viewingStatus}
-          onClose={() => setViewingStatus(null)}
+          status={viewingStatus}//this for chat  viewing purposes
+          currentUserId={userId}
+          onReply={async (contactId, text) => {
+            setActiveContactId(contactId);
+            setMobileShowChat(true);
+            const now = formatTime();//this is for chat viewing purposes
+            const newMsg: Message = {
+              id: `msg-${Date.now()}`,
+              sender: 'me',
+              text,
+              timestamp: now,
+              read: false,
+            };
+            setContacts((prev) =>
+              prev.map((c) =>
+                c.id === contactId
+                  ? {
+                    ...c,
+                    lastMessage: text,
+                    lastMessageTime: now,
+                    messages: [...c.messages, newMsg],
+                  }
+                  : c
+              )
+            );
+            if (isSupabaseConfigured && supabase && userId) {
+              await supabase.from('messages').insert({
+                sender_id: userId,
+                recipient_id: contactId,
+                body: text,
+                is_system: false,
+              });
+            }
+          }}
+          onClose={() => setViewingStatus(null)}//this is meant for viewing status
         />
       )}
 
@@ -823,6 +922,62 @@ export function App() {
         <CreateStatusModal
           onClose={() => setShowCreateStatus(false)}
           onPost={handlePostStatus}
+        />
+      )}
+
+      {/* Create Group / Channel */}
+      {showCreateRoom && (
+        <GroupChannelModal
+          contacts={contacts}//all the contacts in the group
+          onClose={() => setShowCreateRoom(false)}
+          onCreate={async ({ name, type, description, avatarColor, memberIds }) => {
+            const tempId = `room-${Date.now()}`;
+            let roomId = tempId;
+            if (isSupabaseConfigured && supabase && userId) {
+              const { data: created } = await supabase
+                .from('rooms')
+                .insert({
+                  name,
+                  type,
+                  description,
+                  avatar_color: avatarColor,
+                  created_by: userId,
+                })
+                .select('id')
+                .single();
+              if (created?.id) {
+                roomId = created.id;//admin users
+                const members = [
+                  { room_id: roomId, user_id: userId, role: 'admin' },
+                  ...memberIds.map((uid) => ({
+                    room_id: roomId,
+                    user_id: uid,
+                    role: 'member',//this shows all the room members
+                  })),
+                ];
+                await supabase.from('room_members').insert(members);
+              }
+            }
+            const newRoom: Contact = {// creates room chat
+              id: roomId,
+              name,
+              chatType: type,
+              isAdmin: true,
+              memberCount: memberIds.length + 1,
+              initials: getInitials(name),
+              avatarColor,
+              online: true,
+              statusText: type === 'channel' ? 'Channel' : 'Group',
+              lastMessage: description || `${type} created`,
+              lastMessageTime: formatTime(),
+              unreadCount: 0,
+              messages: [],
+            };
+            setContacts((prev) => [newRoom, ...prev]);
+            setActiveContactId(roomId);
+            setMobileShowChat(true);
+            setShowCreateRoom(false);
+          }}
         />
       )}
 
@@ -835,7 +990,7 @@ export function App() {
           onSave={async (updated) => {
             setUserProfile(updated);
             localStorage.setItem('pulse_user_profile', JSON.stringify(updated));
-            setShowProfileModal(false);
+            setShowProfileModal(false);//shows the profile modal
             if (isSupabaseConfigured && supabase && userId) {
               const { error } = await supabase.from('profiles').upsert({
                 id: userId,

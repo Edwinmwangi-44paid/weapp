@@ -21,47 +21,142 @@ import {
 import { getMediaType, uploadMedia } from '../lib/media';
 import type { CallType, Contact } from '../types';
 
-export interface MediaPayload {
+export interface MediaPayload {//this type used to upload media upload
   mediaUrl: string;
   mediaType: 'image' | 'video' | 'audio' | 'file';
   fileName: string;
 }
 
-const EMOJI_CATEGORIES: { label: string; emojis: string[] }[] = [
+const VoiceNotePlayer: React.FC<{ src: string; isMe?: boolean }> = ({//this is used to make voice note plays 
+  src,
+  isMe,
+}) => {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);//sets duration  
+  const [currentTime, setCurrentTime] = useState(0);//for purpose of current time
+
+  const togglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (playing) {
+      audio.pause();
+      setPlaying(false);
+    } else {
+      audio.play().catch(() => { });
+      setPlaying(true);
+    }
+  };
+
+  const formatSec = (s: number) => {
+    if (!Number.isFinite(s) || s < 0) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60)
+      .toString()
+      .padStart(2, '0');
+    return `${m}:${sec}`;
+  };
+
+  const bars = [35, 65, 45, 85, 55, 95, 40, 75, 60, 90, 50, 70, 40, 80, 55, 65, 45, 60];
+
+  return (
+    <div className="flex items-center gap-2 w-44 sm:w-48 py-0.5">
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onTimeUpdate={(e) => {
+          const cur = e.currentTarget.currentTime;
+          const dur = e.currentTarget.duration || 1;
+          setCurrentTime(cur);
+          setProgress((cur / dur) * 100);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+          setProgress(0);
+          setCurrentTime(0);
+        }}
+      />
+      <button
+        type="button"
+        onClick={togglePlay}
+        aria-label={playing ? 'Pause voice note' : 'Play voice note'}// this purpose is  to pause voice note
+        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 cursor-pointer transition-colors ${isMe
+          ? 'bg-white/20 hover:bg-white/30 text-white'
+          : 'bg-[#3B82F6] hover:bg-[#2563EB] text-white'
+          }`}
+      >
+        {playing ? (
+          <Pause className="w-3.5 h-3.5 fill-current" />
+        ) : (
+          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+        )}
+      </button>
+      <div className="flex-1 flex flex-col gap-0.5">
+        <div className="flex items-center gap-[2px] h-4">
+          {bars.map((h, i) => {
+            const filled = (i / bars.length) * 100 <= progress;
+            return (
+              <span
+                key={i}
+                className={`flex-1 rounded-full transition-colors ${filled
+                  ? 'bg-white'
+                  : isMe
+                    ? 'bg-white/35'
+                    : 'bg-[#8E8E93]/40'
+                  }`}
+                style={{ height: `${h}%` }}
+              />
+            );
+          })}
+        </div>
+        <span className="text-[10px] opacity-75 tabular-nums">
+          {playing || currentTime > 0
+            ? formatSec(currentTime)
+            : formatSec(duration)}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+const EMOJI_CATEGORIES: { label: string; emojis: string[] }[] = [// this keyboard  emojis that are available
   {
     label: 'Smileys',
     emojis: [
-      '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊',
-      '😇','🥰','😍','🤩','😘','😗','😚','😙','🥲','😋','😛','😜',
-      '🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶',
-      '😏','😒','🙄','😬','🤥','😌','😔','😪','🤤','😴','😷','🤒',
-      '🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','🥸',
-      '😎','🤓','🧐','😕','😟','🙁','☹️','😮','😯','😲','😳','🥺',
-      '😦','😧','😨','😰','😥','😢','😭','😱','😖','😣','😞','😓',
+      '😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃', '😉', '😊',
+      '😇', '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '🥲', '😋', '😛', '😜',
+      '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🤐', '🤨', '😐', '😑', '😶',
+      '😏', '😒', '🙄', '😬', '🤥', '😌', '😔', '😪', '🤤', '😴', '😷', '🤒',
+      '🤕', '🤢', '🤮', '🤧', '🥵', '🥶', '🥴', '😵', '🤯', '🤠', '🥳', '🥸',
+      '😎', '🤓', '🧐', '😕', '😟', '🙁', '☹️', '😮', '😯', '😲', '😳', '🥺',
+      '😦', '😧', '😨', '😰', '😥', '😢', '😭', '😱', '😖', '😣', '😞', '😓',
     ],
   },
   {
     label: 'Gestures',
     emojis: [
-      '👋','🤚','🖐️','✋','🖖','👌','🤌','🤏','✌️','🤞','🤟','🤘',
-      '🤙','👈','👉','👆','👇','☝️','👍','👎','✊','👊','🤛','🤜',
-      '👏','🙌','👐','🤲','🤝','🙏','💪','🦾','🧠','👀','👁️','🫶',
+      '👋', '🤚', '🖐️', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘',
+      '🤙', '👈', '👉', '👆', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜',
+      '👏', '🙌', '👐', '🤲', '🤝', '🙏', '💪', '🦾', '🧠', '👀', '👁️', '🫶',
     ],
   },
   {
     label: 'Hearts & Fun',
     emojis: [
-      '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕',
-      '💞','💓','💗','💖','💘','💝','🔥','✨','⭐','🌟','💫','💥',
-      '💯','🎉','🎊','🎈','🎁','🏆','🥇','🎯','🚀','⚡','🌈','☀️',
+      '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💔', '❣️', '💕',
+      '💞', '💓', '💗', '💖', '💘', '💝', '🔥', '✨', '⭐', '🌟', '💫', '💥',
+      '💯', '🎉', '🎊', '🎈', '🎁', '🏆', '🥇', '🎯', '🚀', '⚡', '🌈', '☀️',
     ],
   },
   {
     label: 'Objects',
     emojis: [
-      '☕','🍵','🍕','🍔','🍟','🌮','🍩','🍪','🎂','🍾','🥂','🍻',
-      '📱','💻','🎧','🎤','📷','🎥','🎵','🎶','📚','✏️','📌','🔒',
-      '🇰🇪','🌍','✈️','🚗','🏠','💼','⏰','💡',
+      '☕', '🍵', '🍕', '🍔', '🍟', '🌮', '🍩', '🍪', '🎂', '🍾', '🥂', '🍻',
+      '📱', '💻', '🎧', '🎤', '📷', '🎥', '🎵', '🎶', '📚', '✏️', '📌', '🔒',
+      '🇰🇪', '🌍', '✈️', '🚗', '🏠', '💼', '⏰', '💡',
     ],
   },
 ];
@@ -70,7 +165,7 @@ const STICKER_LIST = [
   '🫶', '🔥', '🚀', '🥳', '😎', '🤩', '💯', '👑',
 ];
 
-interface ChatWindowProps {
+interface ChatWindowProps {// this for all the chat windows prop
   contact: Contact | null;
   currentUserId: string | null;
   onBack: () => void;
@@ -142,7 +237,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     }
   };
 
-  const togglePauseRecording = () => {
+  const togglePauseRecording = () => {//this  button is meant to pause recording for the voice note
     const rec = mediaRecorderRef.current;
     if (!rec) return;
     if (paused) {
@@ -154,7 +249,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     }
   };
 
-  const stopRecordingToPreview = () => {
+  const stopRecordingToPreview = () => {//used to stop recordingss
     mediaRecorderRef.current?.stop();
     setRecording(false);
     setPaused(false);
@@ -170,7 +265,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setPendingMedia({
+    setPendingMedia({//checks for any pending  meddis
       file,
       previewUrl: URL.createObjectURL(file),
       mediaType: getMediaType(file),
@@ -178,7 +273,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     e.target.value = '';
   };
 
-  const handleSendPendingOrText = async () => {
+  const handleSendPendingOrText = async () => {//used to handle sending text over  chat windows
     const trimmed = draft.trim();
     if (pendingMedia) {
       setUploadingMedia(true);
@@ -198,12 +293,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     setDraft('');
   };
 
-  useEffect(() => {
+  useEffect(() => {//for reandering purposes
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [contact?.id, contact?.messages.length]);
 
   useEffect(() => {
-    if (!textareaRef.current) return;
+    if (!textareaRef.current) return;//return text area minimun height effect
     textareaRef.current.style.height = 'auto';
     textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
   }, [draft]);
@@ -223,7 +318,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     );
   }
 
-  const handleSend = () => {
+  const handleSend = () => {// for handling sending sms and they should be trimmed
     const trimmed = draft.trim();
     if (!trimmed) return;
     onSendMessage(trimmed);
@@ -233,7 +328,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {//this handles  key down layovers
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      handleSend();
+      handleSend();//this handles send
     }
   };
 
@@ -262,7 +357,6 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#0F0F10]" />
             )}
           </div>
-
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-white truncate">
               {contact.name}
@@ -279,7 +373,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </div>
         </div>
 
-        {/* Action Buttons */}
+        {/* Action Buttons - actiona calls for all   the calls */}
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
@@ -291,7 +385,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onStartCall('video')}
+            onClick={() => onStartCall('video')}// this meant to start video call purposes
             aria-label="Video Call"
             className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-white hover:bg-[#3B82F6] hover:border-[#3B82F6] transition-colors cursor-pointer"
           >
@@ -314,7 +408,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       </header>
 
-      {/* Message Feed */}
+      {/* Message Feed -  this feed to the message written */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3 chat-wallpaper">
         {/* Date Separator */}
         <div className="flex justify-center my-2">
@@ -323,7 +417,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </span>
         </div>
 
-        {contact.messages.map((msg) => {
+        {contact.messages.map((msg) => {//this are  basically conatct message map
           if (msg.sender === 'system') {
             return (
               <div key={msg.id} className="flex justify-center my-2">
@@ -352,6 +446,14 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
                   }`}
               >
+                {!isMe &&
+                  (contact.chatType === 'group' ||// this is basically group chattype
+                    contact.chatType === 'channel') &&
+                  msg.senderName && (
+                    <p className="text-[11px] font-semibold text-[#3B82F6] mb-0.5">
+                      {msg.senderName}
+                    </p>
+                  )}
                 {msg.mediaUrl && msg.mediaType === 'image' && (
                   <img
                     src={msg.mediaUrl}
@@ -359,7 +461,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     className="rounded-xl max-h-64 w-full object-cover mb-1.5"
                   />
                 )}
-                {msg.mediaUrl && msg.mediaType === 'video' && (
+                {msg.mediaUrl && msg.mediaType === 'video' && (// thiss stores media url
                   <video
                     src={msg.mediaUrl}
                     controls
@@ -367,17 +469,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   />
                 )}
                 {msg.mediaUrl && msg.mediaType === 'audio' && (
-                  <audio
-                    src={msg.mediaUrl}
-                    controls
-                    className="w-56 sm:w-64 h-10 mb-1"
-                  />
+                  <VoiceNotePlayer src={msg.mediaUrl} isMe={isMe} />//this for bassically purpose for a voice note player
                 )}
-                {msg.mediaUrl && msg.mediaType === 'file' && (
+                {msg.mediaUrl && msg.mediaType === 'file' && (//this line of code is meant for msd media ulr or media url
                   <a
                     href={msg.mediaUrl}
                     download={msg.fileName || 'attachment'}
-                    target="_blank"
+                    target={msg.mediaUrl.startsWith('http') ? '_blank' : undefined}
                     rel="noopener noreferrer"
                     className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-black/25 hover:bg-black/35 mb-1 text-xs font-medium text-white no-underline transition-colors"
                   >
@@ -412,7 +510,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 </div>
               </div>
             </div>
-          );
+          );//this makes sure that there are message timestamps
         })}
         <div ref={messagesEndRef} />
       </div>
@@ -425,27 +523,25 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               <button
                 type="button"
                 onClick={() => setPickerTab('emojis')}
-                className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer ${
-                  pickerTab === 'emojis'
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'text-[#8E8E93] hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer ${pickerTab === 'emojis'
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#8E8E93] hover:text-white'
+                  }`}
               >
                 Emojis
               </button>
               <button
                 type="button"
                 onClick={() => setPickerTab('stickers')}
-                className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer ${
-                  pickerTab === 'stickers'
-                    ? 'bg-[#3B82F6] text-white'
-                    : 'text-[#8E8E93] hover:text-white'
-                }`}
+                className={`px-3 py-1 rounded-full text-xs font-medium cursor-pointer ${pickerTab === 'stickers'
+                  ? 'bg-[#3B82F6] text-white'
+                  : 'text-[#8E8E93] hover:text-white'
+                  }`}
               >
                 Stickers
               </button>
             </div>
-            {pickerTab === 'emojis' ? (
+            {pickerTab === 'emojis' ? (//deals with all the emojis
               <div className="max-h-60 overflow-y-auto space-y-2.5 pr-1">
                 {EMOJI_CATEGORIES.map((cat) => (
                   <div key={cat.label}>
@@ -456,7 +552,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                       {cat.emojis.map((em) => (
                         <button
                           key={em}
-                          type="button"
+                          type="button"//this  button used to map emojis
                           onClick={() => setDraft((d) => d + em)}
                           className="h-8 rounded-lg hover:bg-[#18181B] text-lg flex items-center justify-center cursor-pointer"
                         >
@@ -464,10 +560,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>//for the purpose of draft
                 ))}
               </div>
-            ) : (
+            ) : (//this make sure that messages are being sent
               <div className="grid grid-cols-4 gap-2">
                 {STICKER_LIST.map((st) => (
                   <button
@@ -499,19 +595,15 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 />
               )}
               {pendingMedia.mediaType === 'audio' && (
-                <audio
-                  src={pendingMedia.previewUrl}
-                  controls
-                  className="h-9 w-56 sm:w-64"
-                />
+                <VoiceNotePlayer src={pendingMedia.previewUrl} />
               )}
               {(pendingMedia.mediaType === 'video' ||
                 pendingMedia.mediaType === 'file') && (
-                <div className="flex items-center gap-2 text-xs text-white truncate">
-                  <FileText className="w-4 h-4 text-[#3B82F6] shrink-0" />
-                  <span className="truncate">{pendingMedia.file.name}</span>
-                </div>
-              )}
+                  <div className="flex items-center gap-2 text-xs text-white truncate">
+                    <FileText className="w-4 h-4 text-[#3B82F6] shrink-0" />
+                    <span className="truncate">{pendingMedia.file.name}</span>
+                  </div>
+                )}
             </div>
             <button
               type="button"
@@ -534,7 +626,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           />
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => fileInputRef.current?.click()}// for the whole sole pupose of uploading media on our web app
             disabled={uploadingMedia}
             aria-label="Attach file"
             className="w-10 h-10 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer shrink-0 disabled:opacity-50"
@@ -576,7 +668,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={cancelRecording}
+                onClick={cancelRecording}//used to cancel the recording
                 aria-label="Discard recording"
                 className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 cursor-pointer"
               >
@@ -596,7 +688,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               </button>
               <button
                 type="button"
-                onClick={stopRecordingToPreview}
+                onClick={stopRecordingToPreview}//stops the whole recording process
                 aria-label="Stop and preview voice note"
                 className="px-3 h-10 rounded-full bg-red-500 hover:bg-red-600 flex items-center gap-1.5 text-white text-xs font-semibold transition-all cursor-pointer"
               >
@@ -620,5 +712,5 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       </div>
     </main>
-  );
+  );//check for any media overlays on the web app
 };

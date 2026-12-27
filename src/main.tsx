@@ -1,4 +1,4 @@
-import React, { StrictMode } from 'react';
+import React, { StrictMode } from 'react';//helps to basiacclly find bugs
 import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.tsx';
@@ -39,13 +39,13 @@ class ErrorBoundary extends React.Component<
             </button>
           </div>
         </div>
-      );
+      );// this button basically works for reset and reload purposes
     }
     return this.props.children;
   }
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!).render(//meant to render our app to the DOOM
   <StrictMode>
     <ErrorBoundary>
       <App />

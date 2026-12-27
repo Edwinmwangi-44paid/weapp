@@ -22,7 +22,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
       return;
     }
     if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+      setError('Password must be at least 6 characters.');//users  input passwords
       return;
     }
 
@@ -30,7 +30,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
 
     const cleanUsername = username
       .trim()
-      .toLowerCase()
+      .toLowerCase()//user   input lowercase
       .replace(/[^a-z0-9_]/g, '');
 
     if (isSupabaseConfigured && supabase) {
@@ -39,11 +39,11 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
         mode === 'signup'
           ? await supabase.auth.signUp({ email: trimmedEmail, password })
           : await supabase.auth.signInWithPassword({
-              email: trimmedEmail,
-              password,
-            });
+            email: trimmedEmail,
+            password,
+          });
 
-      if (authError) {
+      if (authError) {//this dsiplays any errors caused by authenticator
         setSubmitting(false);
         if (authError.message.toLowerCase().includes('email not confirmed')) {
           onAuthenticated(trimmedEmail);
@@ -69,7 +69,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
             .eq('id', data.user.id);
         }
       }
-      setSubmitting(false);
+      setSubmitting(false);//  for development purposes to show state of a bit
     }
 
     onAuthenticated(trimmedEmail, cleanUsername || undefined);
@@ -92,7 +92,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {mode === 'signup' && (
+          {mode === 'signup' && (//this mode is used when the user is signing up
             <div>
               <label className="block text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-2">
                 Username
@@ -127,7 +127,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => {
-                  setEmail(e.target.value);
+                  setEmail(e.target.value);// this set the email state 
                   if (error) setError('');
                 }}
                 className="w-full h-12 pl-10 pr-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93]/60 focus:outline-none focus:border-[#3B82F6] transition-colors"
@@ -172,7 +172,7 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
           </button>
 
           <div className="text-center text-xs text-[#8E8E93] pt-2">
-            {mode === 'signin' ? (
+            {mode === 'signin' ? (//check whether you have an account
               <>
                 Don&apos;t have an account?{' '}
                 <button
@@ -186,13 +186,13 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
                   Sign up
                 </button>
               </>
-            ) : (
+            ) : (//this shows those who already have an account
               <>
                 Already have an account?{' '}
                 <button
                   type="button"
                   onClick={() => {
-                    setMode('signin');
+                    setMode('signin');//for signing purposes
                     setError('');
                   }}
                   className="text-[#3B82F6] hover:underline font-medium cursor-pointer"
@@ -205,5 +205,5 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({ onAuthenticated }) => {
         </form>
       </div>
     </div>
-  );
+  );//this check whether our web app parse users for purpose of authentication
 };

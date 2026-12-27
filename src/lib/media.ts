@@ -9,7 +9,7 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
-export async function uploadMedia(
+export async function uploadMedia(//this where media files are uploaded from the app
   file: File,
   folder: 'avatars' | 'chat'
 ): Promise<string> {
@@ -30,7 +30,7 @@ export async function uploadMedia(
     return fileToDataUrl(file);
   }
 
-  return URL.createObjectURL(file);
+  return URL.createObjectURL(file);// creates url from the file
 }
 
 export function getMediaType(file: File): 'image' | 'video' | 'audio' | 'file' {

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Moon, Phone, Plus, Search, SquarePen, Sun, X } from 'lucide-react';
+import { Moon, Phone, Plus, Search, SquarePen, Sun, Users, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import type { Contact, FilterTab, StatusItem, UserProfile } from '../types';
 
@@ -18,6 +18,7 @@ interface SidebarProps {
   onViewStatus: (status: StatusItem) => void;
   onCreateStatus: () => void;
   onStartChatByPhone: (phone: string) => Promise<string | null>;
+  onOpenCreateRoom: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }
@@ -37,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onViewStatus,
   onCreateStatus,
   onStartChatByPhone,
+  onOpenCreateRoom,
   theme,
   onToggleTheme,
 }) => {
@@ -44,14 +46,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [phoneSearch, setPhoneSearch] = useState('');
   const [phoneSearchError, setPhoneSearchError] = useState('');
   const [searchingPhone, setSearchingPhone] = useState(false);
-  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact purpo
+  const [remoteMatches, setRemoteMatches] = useState<Contact[]>([]);//mostly meant for the contact purpose
 
   useEffect(() => {
     if (!showNewChat || !isSupabaseConfigured || !supabase) {
       setRemoteMatches([]);
       return;
     }
-    const q = phoneSearch.trim().replace(/^@/, '');
+    const q = phoneSearch.trim().replace(/^@/, '');//phone search for users
     const timer = setTimeout(async () => {
       setSearchingPhone(true);
       let query = supabase!.from('profiles').select('*').limit(15);
@@ -71,7 +73,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         data = fallback.data;
         error = fallback.error;
       }
-      if (error) {
+      if (error) {//for phone search  errors
         setPhoneSearchError(error.message);
       } else {
         setPhoneSearchError('');
@@ -86,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             initials: (p.display_name || p.username || p.phone || 'U')
               .slice(0, 2)
               .toUpperCase(),
-            avatarColor: p.avatar_color || '#3B82F6',
+            avatarColor: p.avatar_color || '#3B82F6',//constains avatar
             avatarUrl: p.avatar_url ?? undefined,
             online: Boolean(p.online),
             statusText: p.online ? 'online' : 'last seen recently',
@@ -108,7 +110,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     setSearchingPhone(true);//sesrch for phone
     setPhoneSearchError('');
     const err = await onStartChatByPhone(trimmed);
-    setSearchingPhone(false);
+    setSearchingPhone(false);//for searching phone errors
     if (err) {
       setPhoneSearchError(err);
     } else {
@@ -134,7 +136,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return true;
   });
 
-  const tabs: { id: FilterTab; label: string }[] = [
+  const tabs: { id: FilterTab; label: string }[] = [//forr tabs on the left side
     { id: 'all', label: 'All' },
     { id: 'unread', label: 'Unread' },
     { id: 'calls', label: 'Calls' },
@@ -154,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             {userProfile.avatarUrl ? (
               <img
-                src={userProfile.avatarUrl}
+                src={userProfile.avatarUrl}//for profile avatar 
                 alt={userProfile.name}
                 className="w-full h-full object-cover"
               />
@@ -181,8 +183,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {theme === 'dark' ? (
               <Sun className="w-4 h-4" />
             ) : (
-              <Moon className="w-4 h-4" />
+              <Moon className="w-4 h-4" />// this for the classsname purposes
             )}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenCreateRoom}
+            title="New Group or Channel"
+            className="w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+          >
+            <Users className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -282,7 +292,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <button
                 key={contact.id}
                 type="button"
-                onClick={() => onSelectContact(contact.id)}
+                onClick={() => onSelectContact(contact.id)}// this enables when users click on new contacts
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors cursor-pointer ${isSelected
                   ? 'bg-[#18181B] border border-[#222225]'
                   : 'hover:bg-[#18181B]/60 border border-transparent'
@@ -320,7 +330,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {contact.statusText === 'typing...' ? (
                         <span className="text-[#3B82F6] font-medium">typing...</span>
                       ) : (
-                        contact.lastMessage
+                        contact.lastMessage// this for status purposes
                       )}
                     </span>
                     {contact.unreadCount > 0 && (
@@ -330,7 +340,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     )}
                   </div>
                 </div>
-              </button>
+              </button>//this shows that status are online and offline
             );
           })
         )}
@@ -344,7 +354,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="w-full max-w-sm rounded-3xl bg-[#0F0F10] border border-[#222225] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold text-white">
+              <h3 className="text-base font-semibold text-white">//
                 Find User
               </h3>
               <button
@@ -362,7 +372,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               placeholder="Type name, @username, or email..."
               className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
             />
-            {phoneSearchError && (
+            {phoneSearchError && (//used for searcha and chart error searches
               <p className="text-xs text-red-400">{phoneSearchError}</p>
             )}
 
@@ -381,7 +391,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   if (!merged.some((m) => m.id === rm.id)) merged.push(rm);
                 });
 
-                if (merged.length === 0) {
+                if (merged.length === 0) {//checked for merged length 
                   return (
                     <p className="text-xs text-[#8E8E93] text-center py-4">
                       {searchingPhone ? 'Searching...' : 'No matching users found.'}
@@ -389,13 +399,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   );
                 }
 
-                return merged.map((user) => (
+                return merged.map((user) => (//this is used to returned merged map
                   <button
                     key={user.id}
                     type="button"
                     onClick={async () => {
                       await onStartChatByPhone(user.id);
-                      setPhoneSearch('');
+                      setPhoneSearch('');// this is meant for phone search purpose
                       setShowNewChat(false);
                     }}
                     className="w-full flex items-center gap-3 px-3 py-2 rounded-2xl hover:bg-[#18181B] text-left transition-colors cursor-pointer"
@@ -410,13 +420,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <p className="text-sm font-medium text-white truncate">
                         {user.name}
                       </p>
-                      {user.username && (
+                      {user.username && (//this user get username
                         <p className="text-xs text-[#8E8E93] truncate">
                           @{user.username}
                         </p>
                       )}
                     </div>
-                  </button>
+                  </button>//this is for the username   purpose
                 ));
               })()}
             </div>

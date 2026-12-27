@@ -10,7 +10,7 @@ interface ProfileModalProps {
   onLogout: () => void;
 }
 
-const AVATAR_COLORS = [
+const AVATAR_COLORS = [// all avatar profiles that are available for use
   '#3B82F6',
   '#8B5CF6',
   '#10B981',
@@ -25,9 +25,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   onSave,
   onLogout,
 }) => {
-  const [name, setName] = useState(profile.name);
-  const [username, setUsername] = useState(profile.username ?? '');
-  const [bio, setBio] = useState(profile.bio);
+  const [name, setName] = useState(profile.name);//used to set   profile name
+  const [username, setUsername] = useState(profile.username ?? '');// this basically for username 
+  const [bio, setBio] = useState(profile.bio);//used to set bio 
   const [avatarColor, setAvatarColor] = useState(profile.avatarColor);
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(profile.avatarUrl);
   const [uploading, setUploading] = useState(false);
@@ -39,11 +39,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
     setUploading(true);
     const url = await uploadMedia(file, 'avatars');
     setAvatarUrl(url);
-    setUploading(false);
+    setUploading(false);//this  is for uploading
   };
 
   const initials = name
-    .trim()
+    .trim()// this the intials  for the names which match
     .split(/\s+/)
     .map((p) => p[0]?.toUpperCase() ?? '')
     .slice(0, 2)
@@ -56,12 +56,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
       name: name.trim() || 'You',
       username: username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || undefined,
       bio: bio.trim(),
-      avatarColor,
-      avatarUrl,
+      avatarColor,//this for  all the avatar colours
+      avatarUrl,// where the avatar url saved
     });
   };
 
-  return (
+  return (//this return for this html and css
     <div className="fixed inset-0 z-50 bg-[#050505]/90 backdrop-blur-xl flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
@@ -79,7 +79,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Avatar Preview & Upload */}
+        {/* Avatar Preview & Upload -  where you upload your profile picture for your account*/}
         <div className="flex flex-col items-center gap-3 py-2">
           <div className="relative">
             {avatarUrl ? (
@@ -109,7 +109,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               ref={fileInputRef}
               type="file"
               accept="image/*"
-              onChange={handleAvatarChange}
+              onChange={handleAvatarChange}//this for the avatars purposes
               className="hidden"
             />
           </div>
@@ -118,12 +118,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <button
                 key={color}
                 type="button"
+                disabled={Boolean(avatarUrl)}
                 onClick={() => setAvatarColor(color)}
                 aria-label={`Avatar color ${color}`}
-                className={`w-6 h-6 rounded-full border-2 transition-transform cursor-pointer ${
-                  avatarColor === color
-                    ? 'border-white scale-110'
-                    : 'border-transparent'
+                className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                  avatarUrl
+                    ? 'opacity-35 cursor-not-allowed border-transparent'
+                    : avatarColor === color
+                      ? 'border-white scale-110 cursor-pointer'
+                      : 'border-transparent cursor-pointer'
                 }`}
                 style={{ backgroundColor: color }}
               />
@@ -137,9 +140,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               Display Name
             </label>
             <input
-              type="text"
+              type="text"//it ensures that user
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => setName(e.target.value)}//this for setting the name and onchange
               placeholder="Your name"
               className="w-full h-11 px-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
             />
@@ -157,11 +160,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="text"
                 value={username}
                 onChange={(e) =>
-                  setUsername(
+                  setUsername(//sets usermame
                     e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '')
                   )
                 }
-                placeholder="username"
+                placeholder="username"// this is the username setting part
                 className="w-full h-11 pl-8 pr-4 rounded-2xl bg-[#18181B] border border-[#222225] text-sm text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#3B82F6]"
               />
             </div>
@@ -173,7 +176,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </label>
             <input
               type="text"
-              value={bio}
+              value={bio}//this  bio where users wirite their status
               onChange={(e) => setBio(e.target.value)}
               placeholder="Available"
               maxLength={80}
@@ -201,13 +204,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <button
           type="button"
-          onClick={onLogout}
+          onClick={onLogout}//this logs  you out from account
           className="w-full h-11 rounded-full bg-[#18181B] border border-[#222225] text-red-400 hover:bg-red-500/10 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           <LogOut className="w-4 h-4" />
           Log Out
         </button>
       </form>
-    </div>
+    </div>//checks for the log out
   );
 };

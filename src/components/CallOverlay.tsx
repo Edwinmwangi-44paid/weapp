@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import type { CallType } from '../types';
 
-interface CallOverlayProps {
+interface CallOverlayProps {//check the name of the person calling either freinf or just a peeer
   peerName: string;
   peerInitials: string;
   peerColor: string;
@@ -44,9 +44,9 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
   const [cameraOn, setCameraOn] = useState(callType === 'video');
   const [speakerOn, setSpeakerOn] = useState(true);
 
-  const localVideoRef = useRef<HTMLVideoElement | null>(null);
+  const localVideoRef = useRef<HTMLVideoElement | null>(null);//this local  video reference 
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
-  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);
+  const remoteAudioRef = useRef<HTMLAudioElement | null>(null);// this for audio purposes
 
   // Subtle Web Audio API ringtone beep while ringing
   useEffect(() => {
@@ -61,11 +61,11 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
           (window as unknown as { webkitAudioContext: typeof AudioContext })
             .webkitAudioContext;
         if (!ctx) ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
+        const osc = ctx.createOscillator();//this  for the sound of phone call
         const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.value = direction === 'incoming' ? 520 : 440;
-        gain.gain.setValueAtTime(0.05, ctx.currentTime);
+        gain.gain.setValueAtTime(0.05, ctx.currentTime);//used to set value times
         gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
         osc.connect(gain);
         gain.connect(ctx.destination);
@@ -81,7 +81,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
 
     return () => {
       if (interval) clearInterval(interval);
-      if (ctx) ctx.close().catch(() => {});
+      if (ctx) ctx.close().catch(() => { });
     };
   }, [isConnected, direction]);
 
@@ -97,7 +97,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
 
   // Attach local stream
   useEffect(() => {
-    if (localVideoRef.current && localStream) {
+    if (localVideoRef.current && localStream) {//this is for the local video to be displayed in the overlay
       localVideoRef.current.srcObject = localStream;
     }
   }, [localStream]);
@@ -112,7 +112,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
     }
   }, [remoteStream]);
 
-  const toggleMute = () => {
+  const toggleMute = () => {//this is used to togglemurs
     const next = !muted;
     setMuted(next);
     localStream?.getAudioTracks().forEach((t) => {
@@ -128,7 +128,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
     });
   };
 
-  const toggleSpeaker = () => {
+  const toggleSpeaker = () => {//used to togglespeaker
     const next = !speakerOn;
     setSpeakerOn(next);
     if (remoteAudioRef.current) remoteAudioRef.current.muted = !next;
@@ -136,7 +136,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
   };
 
   const formatTime = (total: number) => {
-    const mins = Math.floor(total / 60)
+    const mins = Math.floor(total / 60)//this purpose to format the time of the call
       .toString()
       .padStart(2, '0');
     const secs = (total % 60).toString().padStart(2, '0');
@@ -144,7 +144,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
   };
 
   const statusLabel = isConnected
-    ? formatTime(seconds)
+    ? formatTime(seconds)//this is used to format the of the call
     : direction === 'incoming'
       ? `Incoming ${callType === 'video' ? 'Video' : 'Voice'} Call...`
       : 'Calling...';
@@ -189,11 +189,11 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             {localStream && cameraOn ? (
               <video
                 ref={localVideoRef}
-                autoPlay
-                muted
+                autoPlay//check autoplay for picture to picture mode
+                muted//muted for the local video
                 playsInline
                 className="w-full h-full object-cover"
-              />
+              />// this for camera purpose
             ) : (
               <>
                 {cameraOn ? (
@@ -231,7 +231,7 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
       {direction === 'incoming' && !isConnected ? (
         <div className="flex items-center gap-6 px-6 py-3.5 rounded-full bg-[#18181B]/90 border border-[#222225] backdrop-blur-md shadow-2xl mb-2">
           <button
-            type="button"
+            type="button"// this for direction  purpose
             onClick={onDecline}
             aria-label="Decline call"
             className="w-14 h-14 rounded-full bg-red-500 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer"
@@ -247,32 +247,30 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
             <Phone className="w-6 h-6" />
           </button>
         </div>
-      ) : (
+      ) : (//this the purpose of phone off purpose
         <div className="flex items-center gap-3 px-5 py-3 rounded-full bg-[#18181B]/90 border border-[#222225] backdrop-blur-md shadow-2xl mb-2">
           <button
             type="button"
             onClick={toggleMute}
             aria-label={muted ? 'Unmute microphone' : 'Mute microphone'}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              muted
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${muted
                 ? 'bg-white text-black'
                 : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-            }`}
+              }`}
           >
             {muted ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
           </button>
 
           <button
             type="button"
-            onClick={toggleCamera}
+            onClick={toggleCamera}//this button work for the camera purposes
             aria-label={cameraOn ? 'Turn camera off' : 'Turn camera on'}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              !cameraOn
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${!cameraOn
                 ? 'bg-white text-black'
                 : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-            }`}
+              }`}
           >
-            {cameraOn ? (
+            {cameraOn ? (// this for compter uploads
               <Video className="w-5 h-5" />
             ) : (
               <VideoOff className="w-5 h-5" />
@@ -281,15 +279,14 @@ export const CallOverlay: React.FC<CallOverlayProps> = ({
 
           <button
             type="button"
-            onClick={toggleSpeaker}
+            onClick={toggleSpeaker}//this toggel on and off the speakers
             aria-label={speakerOn ? 'Mute speaker' : 'Enable speaker'}
-            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${
-              !speakerOn
+            className={`w-12 h-12 rounded-full flex items-center justify-center transition-colors cursor-pointer ${!speakerOn
                 ? 'bg-white text-black'
                 : 'bg-[#0F0F10] text-white border border-[#222225] hover:bg-[#222225]'
-            }`}
+              }`}
           >
-            {speakerOn ? (
+            {speakerOn ? (//this the computer speaker turn on and off
               <Volume2 className="w-5 h-5" />
             ) : (
               <VolumeX className="w-5 h-5" />

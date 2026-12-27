@@ -5,6 +5,7 @@ export type CallType = 'voice' | 'video';
 export interface Message {
   id: string;
   sender: 'me' | 'them' | 'system';
+  senderName?: string;
   text: string;
   timestamp: string;
   read?: boolean;
@@ -18,6 +19,9 @@ export interface Contact {
   id: string;
   name: string;
   username?: string;
+  chatType?: 'dm' | 'group' | 'channel';
+  memberCount?: number;
+  isAdmin?: boolean;
   initials: string;
   avatarColor: string;
   avatarUrl?: string;
@@ -43,6 +47,7 @@ export interface StatusItem {
   createdAt: number;
   timestamp: string;
   viewed: boolean;
+  viewers?: { id: string; name: string }[];
 }
 
 export interface UserProfile {
