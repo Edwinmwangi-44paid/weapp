@@ -19,7 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { getMediaType, uploadMedia } from '../lib/media';
-import type { CallType, Contact } from '../types';
+import type { CallType, Contact, StatusItem } from '../types';
 
 export interface MediaPayload {//this type used to upload media upload
   mediaUrl: string;
@@ -165,9 +165,11 @@ const STICKER_LIST = [
   '🫶', '🔥', '🚀', '🥳', '😎', '🤩', '💯', '👑',
 ];
 
-interface ChatWindowProps {// this for all the chat windows prop
+interface ChatWindowProps {
   contact: Contact | null;
   currentUserId: string | null;
+  statuses?: StatusItem[];
+  onViewStatus?: (status: StatusItem) => void;
   onBack: () => void;
   onSendMessage: (text: string, media?: MediaPayload) => void;
   onStartCall: (type: CallType) => void;
@@ -176,11 +178,14 @@ interface ChatWindowProps {// this for all the chat windows prop
 export const ChatWindow: React.FC<ChatWindowProps> = ({
   contact,
   currentUserId,
+  statuses = [],
+  onViewStatus,
   onBack,
   onSendMessage,
   onStartCall,
 }) => {
   const [draft, setDraft] = useState('');
+  const [showContactProfile, setShowContactProfile] = useState(false);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
@@ -346,31 +351,45 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          <div className="relative shrink-0">
-            <div
-              className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold text-white"
-              style={{ backgroundColor: contact.avatarColor }}
-            >
-              {contact.initials}
+          <button
+            type="button"
+            onClick={() => setShowContactProfile(true)}
+            className="flex items-center gap-3 min-w-0 text-left cursor-pointer hover:opacity-90 transition-opacity"
+          >
+            <div className="relative shrink-0">
+              {contact.avatarUrl ? (
+                <img
+                  src={contact.avatarUrl}
+                  alt={contact.name}
+                  className="w-10 h-10 rounded-full object-cover border border-[#222225]"
+                />
+              ) : (
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold text-white"
+                  style={{ backgroundColor: contact.avatarColor }}
+                >
+                  {contact.initials}
+                </div>
+              )}
+              {contact.online && (
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#0F0F10]" />
+              )}
             </div>
-            {contact.online && (
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-[#0F0F10]" />
-            )}
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-white truncate">
-              {contact.name}
-              {currentUserId && contact.id === currentUserId ? ' (You)' : ''}
-            </h2>
-            <p
-              className={`text-xs truncate ${contact.statusText === 'online' || contact.statusText === 'typing...'
-                ? 'text-[#3B82F6]'
-                : 'text-[#8E8E93]'
-                }`}
-            >
-              {contact.statusText}
-            </p>
-          </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-white truncate">
+                {contact.name}
+                {currentUserId && contact.id === currentUserId ? ' (You)' : ''}
+              </h2>
+              <p
+                className={`text-xs truncate ${contact.statusText === 'online' || contact.statusText === 'typing...'
+                  ? 'text-[#3B82F6]'
+                  : 'text-[#8E8E93]'
+                  }`}
+              >
+                {contact.statusText}
+              </p>
+            </div>
+          </button>
         </div>
 
         {/* Action Buttons - actiona calls for all   the calls */}
@@ -711,6 +730,88 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           )}
         </div>
       </div>
+
+      {/* Contact Profile & Status Modal */}
+      {showContactProfile && (
+        <div className="fixed inset-0 z-50 bg-[#050505]/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-[#0F0F10] border border-[#222225] p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-white">Profile Info</h3>
+              <button
+                type="button"
+                onClick={() => setShowContactProfile(false)}
+                aria-label="Close profile info"
+                className="w-8 h-8 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col items-center text-center gap-2">
+              {contact.avatarUrl ? (
+                <img
+                  src={contact.avatarUrl}
+                  alt={contact.name}
+                  className="w-24 h-24 rounded-full object-cover border-2 border-[#222225]"
+                />
+              ) : (
+                <div
+                  className="w-24 h-24 rounded-full flex items-center justify-center text-2xl font-semibold text-white border-2 border-[#222225]"
+                  style={{ backgroundColor: contact.avatarColor }}
+                >
+                  {contact.initials}
+                </div>
+              )}
+              <h4 className="text-lg font-semibold text-white mt-1">
+                {contact.name}
+                {currentUserId && contact.id === currentUserId ? ' (You)' : ''}
+              </h4>
+              {contact.username && (
+                <p className="text-xs text-[#3B82F6]">@{contact.username}</p>
+              )}
+              <p className="text-xs text-[#8E8E93]">{contact.statusText}</p>
+            </div>
+
+            {(() => {
+              const userStatuses = statuses.filter(
+                (s) => s.contactId === contact.id
+              );
+              if (userStatuses.length === 0) {
+                return (
+                  <p className="text-xs text-[#8E8E93] text-center py-2">
+                    No active status updates.
+                  </p>
+                );
+              }
+              return (
+                <div className="space-y-2">
+                  <p className="text-xs font-medium text-[#8E8E93] uppercase tracking-wider">
+                    Active Status
+                  </p>
+                  {userStatuses.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        setShowContactProfile(false);
+                        onViewStatus?.(st);
+                      }}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#18181B] border border-[#222225] hover:border-[#3B82F6] text-left transition-colors cursor-pointer"
+                    >
+                      <span className="text-sm text-white truncate">
+                        {st.text || 'Media status'}
+                      </span>
+                      <span className="text-[11px] text-[#3B82F6] shrink-0 ml-2">
+                        View
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </main>
   );//check for any media overlays on the web app
 };
