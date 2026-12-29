@@ -152,7 +152,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onOpenProfile}
             title="Edit Profile"
             className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white border border-[#222225] hover:opacity-90 transition-opacity cursor-pointer overflow-hidden shrink-0"
-            style={{ backgroundColor: userProfile.avatarColor }}
+            style={{
+              backgroundColor: userProfile.avatarUrl
+                ? 'transparent'
+                : userProfile.avatarColor,
+            }}
           >
             {userProfile.avatarUrl ? (
               <img
