@@ -8,7 +8,7 @@ import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
 import { CreateStatusModal, StatusViewerModal } from './components/StatusModal';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
-import type {
+import type {//this call type with contact and filter tab
   CallType,
   Contact,
   FilterTab,
@@ -17,7 +17,7 @@ import type {
   UserProfile,
 } from './types';
 
-function getInitials(name: string): string {
+function getInitials(name: string): string {//this string intial init
   return (
     name
       .trim()
@@ -41,7 +41,7 @@ export function App() {//this for the maaain app
       const saved = localStorage.getItem('pulse_user_profile');
       return saved ? (JSON.parse(saved) as UserProfile) : null;
     } catch {
-      return null;
+      return null;//this returns try and catch methode
     }
   });
   const [contacts, setContacts] = useState<Contact[]>(() => {//set up for contacts
@@ -77,6 +77,7 @@ export function App() {//this for the maaain app
   } | null>(null);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
+  const localStreamRef = useRef<MediaStream | null>(null);
   const peerRef = useRef<Peer | null>(null);
   const mediaConnRef = useRef<MediaConnection | null>(null);
   const signalingChannelRef = useRef<ReturnType<NonNullable<typeof supabase>['channel']> | null>(null);
@@ -88,7 +89,7 @@ export function App() {//this for the maaain app
     return (localStorage.getItem('pulse_theme') as 'dark' | 'light') || 'dark';
   });
 
-  useEffect(() => {
+  useEffect(() => {//this effects rerenders and updates local storage and themes
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('pulse_theme', theme);
   }, [theme]);
@@ -112,7 +113,7 @@ export function App() {//this for the maaain app
       if (hash.startsWith('#chat=') && hash.length > 6) {
         const id = hash.slice(6);
         setActiveContactId(id);
-        setMobileShowChat(true);
+        setMobileShowChat(true);//this mobilesshow chats
       } else {
         setMobileShowChat(false);
       }
@@ -131,7 +132,7 @@ export function App() {//this for the maaain app
     supabase.auth.getSession().then(({ data }) => {//used to get session for user app
       const sessionUser = data.session?.user;
       if (sessionUser) {
-        setUserId(sessionUser.id);
+        setUserId(sessionUser.id);//when user logs in it gives user a valid session id for that partwicular time
         setUserProfile((prev) => {
           const next = prev ?? {
             name: 'You',
@@ -147,7 +148,7 @@ export function App() {//this for the maaain app
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
+      if (session?.user) {//this is user set user id and sesseion user
         setUserId(session.user.id);
       } else if (event === 'SIGNED_OUT') {
         setUserId(null);
@@ -165,7 +166,7 @@ export function App() {//this for the maaain app
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
-    const loadLiveData = async () => {
+    const loadLiveData = async () => {//loadlive chat data
       const [myProfileRes, profilesRes, messagesRes, statusesRes, roomsRes] = await Promise.all([
         supabase!.from('profiles').select('*').eq('id', userId).maybeSingle(),
         supabase!.from('profiles').select('*'),
@@ -181,7 +182,7 @@ export function App() {//this for the maaain app
         supabase!.from('rooms').select('*').order('created_at', { ascending: false }),
       ]);
 
-      if (myProfileRes.data) {
+      if (myProfileRes.data) {//this is for my profile data
         const mp = myProfileRes.data;//this for profile purposes
         const loadedProfile: UserProfile = {
           name: mp.display_name || mp.username || mp.phone || 'You',
@@ -191,7 +192,7 @@ export function App() {//this for the maaain app
           avatarColor: mp.avatar_color || '#3B82F6',
           avatarUrl: mp.avatar_url ?? undefined,
         };
-        setUserProfile(loadedProfile);
+        setUserProfile(loadedProfile);//this sets the user profile 
         localStorage.setItem('pulse_user_profile', JSON.stringify(loadedProfile));
       }
 
@@ -200,7 +201,7 @@ export function App() {//this for the maaain app
 
       const rawMessages = messagesRes.data ?? [];
 
-      if (profilesRes.data) {
+      if (profilesRes.data) {//this for profileres data for messages
         const mappedContacts: Contact[] = profilesRes.data.map((p) => {
           const thread = rawMessages
             .filter(
@@ -225,7 +226,7 @@ export function App() {//this for the maaain app
             }));
 
           const last = thread[thread.length - 1];
-          return {
+          return {//this brings up the id and name username 
             id: p.id,
             name: p.display_name || p.username || p.phone,
             username: p.username ?? undefined,
@@ -236,7 +237,7 @@ export function App() {//this for the maaain app
             lastMessage: last ? last.text : 'No messages yet',
             lastMessageTime: last ? last.timestamp : '',
             unreadCount: 0,
-            hasCallHistory: thread.some((m) => m.sender === 'system'),
+            hasCallHistory: thread.some((m) => m.sender === 'system'),//this ch
             messages: thread,
           };
         });
@@ -246,7 +247,7 @@ export function App() {//this for the maaain app
             .filter((m) => m.recipient_id === r.id)
             .map((m) => {
               const senderProf = profilesRes.data?.find((p) => p.id === m.sender_id);
-              return {
+              return {//this senderprof and profile data  
                 id: m.id,
                 sender: m.is_system
                   ? ('system' as const)
@@ -263,8 +264,8 @@ export function App() {//this for the maaain app
                 fileName: m.file_name ?? undefined,
               };
             });
-          const last = thread[thread.length - 1];
-          return {
+          const last = thread[thread.length - 1];//this for last thread
+          return {//this returns id and name and chattype
             id: r.id,
             name: r.name,
             chatType: r.type,
@@ -280,13 +281,13 @@ export function App() {//this for the maaain app
           };
         });
 
-        const allContacts = [...roomContacts, ...mappedContacts];
+        const allContacts = [...roomContacts, ...mappedContacts];//this contacts and set contacts
         setContacts(allContacts);
-        setActiveContactId((prev) => prev ?? allContacts[0]?.id ?? null);
+        setActiveContactId((prev) => prev ?? allContacts[0]?.id ?? null);//this checks contact id with all the contact
       }
 
-      if (statusesRes.data) {
-        const nowMs = Date.now();
+      if (statusesRes.data) {//this checks  if there are any new status  from other users
+        const nowMs = Date.now();//this for new status
         const mappedStatuses: StatusItem[] = statusesRes.data
           .map((s) => {
             const prof = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
@@ -300,7 +301,7 @@ export function App() {//this for the maaain app
                 name: vp?.display_name || 'User',
               };
             });
-            return {
+            return {//this returns the us and contact session id and mdeio type and url
               id: s.id,
               contactId: s.user_id,
               contactName: name,
@@ -321,25 +322,25 @@ export function App() {//this for the maaain app
       }
     };
 
-    loadLiveData();
+    loadLiveData();//this is loadlivedata purpose
 
     const channel = supabase
-      .channel('pulse-live')
+      .channel('pulse-live')//pulse - live
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
         (payload) => {
-          const m = payload.new as {
+          const m = payload.new as {//this checks  if pyaload is loadedor not
             id: string;
             sender_id: string;
             recipient_id: string;
-            body: string;
+            body: string;//they body and string 
             is_system: boolean;
-            call_type?: CallType;
+            call_type?: CallType;//this for call type its is optional
             read: boolean;
             created_at: string;
           };
-          if (m.sender_id !== userId && m.recipient_id !== userId) return;
+          if (m.sender_id !== userId && m.recipient_id !== userId) return;//this statement checks the user it with reccipient id
           // Ignore own inserts (already added optimistically)
           if (m.sender_id === userId) return;
 
@@ -348,7 +349,7 @@ export function App() {//this for the maaain app
             id: m.id,
             sender: m.is_system ? 'system' : m.sender_id === userId ? 'me' : 'them',
             text: m.body,
-            timestamp: formatTime(m.created_at),
+            timestamp: formatTime(m.created_at),//this is timestamp format time   
             read: m.read,
             callType: m.call_type,
           };
@@ -382,7 +383,7 @@ export function App() {//this for the maaain app
       { urls: 'stun:stun.l.google.com:19302' },
     ];
     const turnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
-    if (turnUrl) {
+    if (turnUrl) {//this if statement checks and push and urls
       iceServers.push({
         urls: turnUrl,
         username: import.meta.env.VITE_TURN_USERNAME as string | undefined,
@@ -397,7 +398,7 @@ export function App() {//this for the maaain app
       mediaConnRef.current = call;
       setLocalStream((currentLocal) => {
         call.answer(currentLocal ?? undefined);
-        return currentLocal;
+        return currentLocal;//this for the local storage
       });
       call.on('stream', (remote) => {
         setRemoteStream(remote);
@@ -406,7 +407,7 @@ export function App() {//this for the maaain app
     });
 
     const channel = supabase.channel('calls-signaling');//call signalling chat
-    signalingChannelRef.current = channel;
+    signalingChannelRef.current = channel;//this for signaling chanel ref current
 
     channel
       .on('broadcast', { event: 'incoming-call' }, ({ payload }) => {
@@ -429,7 +430,7 @@ export function App() {//this for the maaain app
             audio: true,
             video: isVideo,
           });
-          setLocalStream(stream);
+          setLocalStream(stream);//this is local stream  call accepted incoming calle
           const call = peer.call(payload.fromUserId, stream);
           mediaConnRef.current = call;
           call.on('stream', (remote) => {
@@ -442,7 +443,7 @@ export function App() {//this for the maaain app
       })
       .on('broadcast', { event: 'call-ended' }, ({ payload }) => {
         if (payload.toUserId !== userId) return;
-        cleanupCallMedia();
+        cleanupCallMedia();//this is for cleanup call media
         setActiveCall(null);
       })
       .subscribe();
@@ -455,7 +456,7 @@ export function App() {//this for the maaain app
     };
   }, [userId]);
 
-  const cleanupCallMedia = () => {
+  const cleanupCallMedia = () => {//cleans up all media connection from other side
     mediaConnRef.current?.close();
     mediaConnRef.current = null;
     setLocalStream((prev) => {
@@ -474,7 +475,7 @@ export function App() {//this for the maaain app
     return () => clearInterval(timer);
   }, []);
 
-  const handleLogout = async () => {
+  const handleLogout = async () => {//this is handles logou
     if (isSupabaseConfigured && supabase) {
       await supabase.auth.signOut();
     }
@@ -482,9 +483,9 @@ export function App() {//this for the maaain app
     localStorage.removeItem('pulse_contacts');
     localStorage.removeItem('pulse_active_contact');
     setUserId(null);
-    setUserProfile(null);
+    setUserProfile(null);//this  meant user profile
     setContacts([]);
-    setStatuses([]);
+    setStatuses([]);//this is set status which saves on the local storage
     setActiveContactId(null);
     setMobileShowChat(false);
     setShowProfileModal(false);
@@ -519,14 +520,14 @@ export function App() {//this for the maaain app
   const activeContact =
     contacts.find((c) => c.id === activeContactId) ?? null;
 
-  const handleSelectContact = (id: string) => {
+  const handleSelectContact = (id: string) => {//this handles the selecion of contant
     setActiveContactId(id);
     setMobileShowChat(true);
     window.location.hash = `#chat=${id}`;
     setContacts((prev) =>
       prev.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
     );
-    if (isSupabaseConfigured && supabase && userId) {
+    if (isSupabaseConfigured && supabase && userId) {//this is checks if the user supabase configured and user identification
       supabase
         .from('messages')
         .update({ read: true })
@@ -549,7 +550,7 @@ export function App() {//this for the maaain app
           ? '🎥 Video'
           : `📎 ${media?.fileName || 'Attachment'}`);
 
-    const newMsg: Message = {
+    const newMsg: Message = {//this variable store each and every new message that comes in
       id: tempId,
       sender: 'me',
       text,
@@ -573,7 +574,7 @@ export function App() {//this for the maaain app
       )
     );
 
-    if (isSupabaseConfigured && supabase && userId) {
+    if (isSupabaseConfigured && supabase && userId) {//this is for supabse  configure and user id
       const { data: inserted, error } = await supabase
         .from('messages')
         .insert({
@@ -587,7 +588,7 @@ export function App() {//this for the maaain app
         })
         .select('id')
         .single();
-      if (inserted?.id) {
+      if (inserted?.id) {//this inserted and id
         setContacts((prev) =>
           prev.map((c) =>
             c.id === activeContactId
@@ -601,7 +602,7 @@ export function App() {//this for the maaain app
           )
         );
       } else if (error) {
-        console.error('Failed to save message:', error.message);
+        console.error('Failed to save message:', error.message);//if there is an error  basically shows failed to save
       }
     }
   };
@@ -630,13 +631,14 @@ export function App() {//this for the maaain app
     });
   };
 
-  const handleAcceptCall = async () => {
+  const handleAcceptCall = async () => {//this asynchronous function call
     if (!activeCall) return;
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: true,
         video: activeCall.callType === 'video',
       });
+      localStreamRef.current = stream;
       setLocalStream(stream);
       setActiveCall((prev) => (prev ? { ...prev, isConnected: true } : prev));
       signalingChannelRef.current?.send({
@@ -653,7 +655,7 @@ export function App() {//this for the maaain app
     }
   };
 
-  const handleEndCall = async (durationSeconds: number) => {
+  const handleEndCall = async (durationSeconds: number) => {//this handlles api calls to the contact
     if (!activeCall) return;
     const targetPeerId = activeCall.peerId;
     const callType = activeCall.callType;
@@ -661,7 +663,7 @@ export function App() {//this for the maaain app
     signalingChannelRef.current?.send({
       type: 'broadcast',
       event: 'call-ended',
-      payload: { toUserId: targetPeerId },
+      payload: { toUserId: targetPeerId },//this for targetid  of the user
     });
 
     cleanupCallMedia();
@@ -680,7 +682,7 @@ export function App() {//this for the maaain app
     const now = formatTime();
 
     const sysMsg: Message = {
-      id: `call-${Date.now()}`,
+      id: `call-${Date.now()}`,//thus variable store synchronous message
       sender: 'system',
       text: summary,
       timestamp: now,
@@ -715,10 +717,10 @@ export function App() {//this for the maaain app
   };
 
   const handleStartChatByPhone = async (query: string): Promise<string | null> => {
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured || !supabase) {//this check if supabase is configured or not
       return 'Supabase is not configured.';
     }
-    const clean = query.trim().replace(/^@/, '').toLowerCase();
+    const clean = query.trim().replace(/^@/, '').toLowerCase();//queries the trim and replces to lowercase
     const isUuid =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         query.trim()
@@ -754,13 +756,13 @@ export function App() {//this for the maaain app
       };
       setContacts((prev) => [newContact, ...prev]);
     }
-    setActiveContactId(data.id);
+    setActiveContactId(data.id);//this is for active contact id
     setMobileShowChat(true);
     return null;
   };
 
   const handleViewStatus = async (status: StatusItem) => {
-    setViewingStatus(status);
+    setViewingStatus(status);//this handleview status  and asynchronous and set viewing and previuos mapping
     setStatuses((prev) =>
       prev.map((s) => (s.id === status.id ? { ...s, viewed: true } : s))
     );
@@ -778,7 +780,7 @@ export function App() {//this for the maaain app
     }
   };
 
-  const handlePostStatus = async (
+  const handlePostStatus = async (//this asynchronous with handlesstatu
     text: string,
     bgColor: string,
     media?: { mediaUrl: string; mediaType: 'image' | 'video' }
@@ -800,10 +802,10 @@ export function App() {//this for the maaain app
       viewed: false,
     };
 
-    setStatuses((prev) => [newStatus, ...prev]);
+    setStatuses((prev) => [newStatus, ...prev]);//checks prevoius statuses and then creates a new one
     setShowCreateStatus(false);
 
-    if (isSupabaseConfigured && supabase && userId) {
+    if (isSupabaseConfigured && supabase && userId) {//checks if supabase is configured and supabse and user id
       await supabase.from('statuses').insert({
         user_id: userId,
         text: text || '',
@@ -854,13 +856,13 @@ export function App() {//this for the maaain app
             setMobileShowChat(false);
             window.location.hash = '';
           }}
-          onSendMessage={handleSendMessage}
+          onSendMessage={handleSendMessage}//this is to send message
           onStartCall={handleStartCall}
         />
       </div>
 
       {/* Voice / Video Call Overlay */}
-      {activeCall && (
+      {activeCall && (//this for active call overlay this asynchrone
         <CallOverlay
           peerName={activeCall.peerName}
           peerInitials={activeCall.peerInitials}
@@ -892,7 +894,7 @@ export function App() {//this for the maaain app
               timestamp: now,
               read: false,
             };
-            setContacts((prev) =>
+            setContacts((prev) =>//this sets cotact from the previuos mapping 
               prev.map((c) =>
                 c.id === contactId
                   ? {
@@ -945,7 +947,7 @@ export function App() {//this for the maaain app
                 })
                 .select('id')
                 .single();
-              if (created?.id) {
+              if (created?.id) {//
                 roomId = created.id;//admin users
                 const members = [
                   { room_id: roomId, user_id: userId, role: 'admin' },
