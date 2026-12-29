@@ -166,6 +166,10 @@ export function App() {//this for the maaain app
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+
     const loadLiveData = async () => {//loadlive chat data
       const [myProfileRes, profilesRes, messagesRes, statusesRes, roomsRes] = await Promise.all([
         supabase!.from('profiles').select('*').eq('id', userId).maybeSingle(),
@@ -379,6 +383,10 @@ export function App() {//this for the maaain app
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+
     const iceServers: RTCIceServer[] = [
       { urls: 'stun:stun.l.google.com:19302' },
     ];
@@ -412,15 +420,32 @@ export function App() {//this for the maaain app
     channel
       .on('broadcast', { event: 'incoming-call' }, ({ payload }) => {
         if (payload.toUserId !== userId) return;
+        const callerName = payload.fromName || 'Incoming Caller';
+        const isVideo = payload.callType === 'video';
         setActiveCall({
           peerId: payload.fromUserId,
-          peerName: payload.fromName || 'Incoming Caller',
-          peerInitials: getInitials(payload.fromName || 'IC'),
+          peerName: callerName,
+          peerInitials: getInitials(callerName),
           peerColor: '#3B82F6',
-          callType: payload.callType === 'video' ? 'video' : 'voice',
+          callType: isVideo ? 'video' : 'voice',
           direction: 'incoming',
           isConnected: false,
         });
+
+        // Vibrate & show system notification so call appears on top
+        navigator.vibrate?.([300, 150, 300, 150, 300]);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          const notif = new Notification(`Incoming ${isVideo ? 'Video' : 'Voice'} Call`, {
+            body: `${callerName} is calling you...`,
+            icon: '/favicon.svg',
+            tag: 'incoming-call',
+            requireInteraction: true,
+          });
+          notif.onclick = () => {
+            window.focus();
+            notif.close();
+          };
+        }
       })
       .on('broadcast', { event: 'call-accepted' }, async ({ payload }) => {
         if (payload.toUserId !== userId) return;
