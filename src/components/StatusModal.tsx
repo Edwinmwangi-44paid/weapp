@@ -183,9 +183,9 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({//for statu
   onClose,
   onPost,
 }) => {
-  const [text, setText] = useState('');
+  const [text, setText] = useState('');//this is for text   and set text colour
   const [bgColor, setBgColor] = useState(STATUS_COLORS[0]);
-  const [mediaUrl, setMediaUrl] = useState<string | undefined>();
+  const [mediaUrl, setMediaUrl] = useState<string | undefined>();//this  media ulr
   const [mediaType, setMediaType] = useState<'image' | 'video' | undefined>();
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -236,7 +236,7 @@ export const CreateStatusModal: React.FC<CreateStatusModalProps> = ({//for statu
         >
           {mediaUrl && mediaType === 'image' && (//this for the media files purpose
             <img
-              src={mediaUrl}
+              src={mediaUrl}//this checks the media url and status review
               alt="Status preview"
               className="max-h-48 w-full object-contain rounded-xl"
             />

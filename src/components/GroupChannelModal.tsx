@@ -75,11 +75,10 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
           <button
             type="button"
             onClick={() => setType('group')}
-            className={`h-9 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              type === 'group'
+            className={`h-9 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${type === 'group'
                 ? 'bg-[#3B82F6] text-white'
                 : 'text-[#8E8E93] hover:text-white'
-            }`}
+              }`}
           >
             <Users className="w-3.5 h-3.5" />
             Group
@@ -87,11 +86,10 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
           <button
             type="button"
             onClick={() => setType('channel')}
-            className={`h-9 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-              type === 'channel'
+            className={`h-9 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${type === 'channel'
                 ? 'bg-[#3B82F6] text-white'
                 : 'text-[#8E8E93] hover:text-white'
-            }`}
+              }`}
           >
             <Megaphone className="w-3.5 h-3.5" />
             Channel
@@ -121,11 +119,10 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
               key={color}
               type="button"
               onClick={() => setAvatarColor(color)}
-              className={`w-6 h-6 rounded-full border-2 cursor-pointer transition-transform ${
-                avatarColor === color
+              className={`w-6 h-6 rounded-full border-2 cursor-pointer transition-transform ${avatarColor === color
                   ? 'border-white scale-110'
                   : 'border-transparent'
-              }`}
+                }`}
               style={{ backgroundColor: color }}
             />
           ))}
@@ -138,17 +135,16 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
             </p>
             <div className="max-h-40 overflow-y-auto space-y-1">
               {dmContacts.map((c) => {
-                const selected = selectedIds.includes(c.id);
+                const selected = selectedIds.includes(c.id);//this for  selected ids
                 return (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => toggleMember(c.id)}
-                    className={`w-full flex items-center justify-between px-3 py-2 rounded-2xl text-left transition-colors cursor-pointer ${
-                      selected
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-2xl text-left transition-colors cursor-pointer ${selected
                         ? 'bg-[#18181B] border border-[#3B82F6]'
                         : 'hover:bg-[#18181B]/60 border border-transparent'
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div

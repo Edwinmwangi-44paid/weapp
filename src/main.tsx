@@ -12,7 +12,7 @@ class ErrorBoundary extends React.Component<
     this.state = { error: null };
   }
 
-  static getDerivedStateFromError(error: Error) {
+  static getDerivedStateFromError(error: Error) {//this for derivedstate from error
     return { error };
   }
 
@@ -41,7 +41,7 @@ class ErrorBoundary extends React.Component<
         </div>
       );// this button basically works for reset and reload purposes
     }
-    return this.props.children;
+    return this.props.children;//this will  render the child  component
   }
 }
 

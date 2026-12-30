@@ -1,6 +1,6 @@
 import { isSupabaseConfigured, supabase } from './supabase';
 
-function fileToDataUrl(file: File): Promise<string> {
+function fileToDataUrl(file: File): Promise<string> {//this file works to have data url    status
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));

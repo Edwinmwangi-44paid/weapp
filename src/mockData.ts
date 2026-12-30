@@ -115,7 +115,7 @@ export const INITIAL_CONTACTS: Contact[] = [//for all the contact information
       },
       {
         id: 'd-3',
-        sender: 'them',
+        sender: 'them',//this is sender aand text
         text: 'Alex: Updated the dark mode tokens in Figma',
         timestamp: '09:58 AM',
       },

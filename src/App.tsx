@@ -424,9 +424,12 @@ export function App() {//this for the maaain app
         const isVideo = payload.callType === 'video';
         setActiveCall({
           peerId: payload.fromUserId,
+          peerName: payload.fromName || 'Incoming Caller',
+          peerInitials: getInitials(payload.fromName || 'IC'),
           peerName: callerName,
           peerInitials: getInitials(callerName),
           peerColor: '#3B82F6',
+          callType: payload.callType === 'video' ? 'video' : 'voice',
           callType: isVideo ? 'video' : 'voice',
           direction: 'incoming',
           isConnected: false,

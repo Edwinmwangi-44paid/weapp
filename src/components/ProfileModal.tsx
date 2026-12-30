@@ -19,7 +19,7 @@ const AVATAR_COLORS = [// all avatar profiles that are available for use
   '#EF4444',
 ];
 
-export const ProfileModal: React.FC<ProfileModalProps> = ({
+export const ProfileModal: React.FC<ProfileModalProps> = ({//this for the profile modal function
   profile,
   onClose,
   onSave,
@@ -114,20 +114,19 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             />
           </div>
           <div className="flex items-center gap-2">
-            {AVATAR_COLORS.map((color) => (
+            {AVATAR_COLORS.map((color) => (//this checks the avatar colors
               <button
                 key={color}
                 type="button"
                 disabled={Boolean(avatarUrl)}
                 onClick={() => setAvatarColor(color)}
                 aria-label={`Avatar color ${color}`}
-                className={`w-6 h-6 rounded-full border-2 transition-transform ${
-                  avatarUrl
+                className={`w-6 h-6 rounded-full border-2 transition-transform ${avatarUrl
                     ? 'opacity-35 cursor-not-allowed border-transparent'
                     : avatarColor === color
                       ? 'border-white scale-110 cursor-pointer'
                       : 'border-transparent cursor-pointer'
-                }`}
+                  }`}
                 style={{ backgroundColor: color }}
               />
             ))}

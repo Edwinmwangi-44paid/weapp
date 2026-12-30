@@ -15,7 +15,7 @@ export interface Message {
   fileName?: string;
 }
 
-export interface Contact {
+export interface Contact {//this interfacce  for the comtants and id 
   id: string;
   name: string;
   username?: string;
@@ -34,7 +34,7 @@ export interface Contact {
   messages: Message[];
 }
 
-export interface StatusItem {
+export interface StatusItem {//this status ite  s contains  the  id and contains id and name option
   id: string;
   contactId: string;
   contactName: string;
@@ -50,7 +50,7 @@ export interface StatusItem {
   viewers?: { id: string; name: string }[];
 }
 
-export interface UserProfile {
+export interface UserProfile {//this checks the user profile seetings
   name: string;
   username?: string;
   phone: string;
