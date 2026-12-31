@@ -654,6 +654,40 @@ export function App() {//this for the maaain app
     }
   };
 
+  const handleReactMessage = (messageId: string, emoji: string) => {
+    if (!activeContactId) return;
+    setContacts((prev) =>
+      prev.map((c) =>
+        c.id === activeContactId
+          ? {
+              ...c,
+              messages: c.messages.map((m) => {
+                if (m.id !== messageId) return m;
+                const current = m.reactions ?? [];
+                const next = current.includes(emoji)
+                  ? current.filter((e) => e !== emoji)
+                  : [...current, emoji];
+                return { ...m, reactions: next };
+              }),
+            }
+          : c
+      )
+    );
+  };
+
+  const handleTyping = (isTyping: boolean) => {
+    if (!activeContactId || !userId) return;
+    signalingChannelRef.current?.send({
+      type: 'broadcast',
+      event: 'typing',
+      payload: {
+        fromUserId: userId,
+        toUserId: activeContactId,
+        isTyping,
+      },
+    });
+  };
+
   const handleStartCall = (type: CallType) => {
     if (!activeContact) return;
     setActiveCall({
@@ -907,6 +941,8 @@ export function App() {//this for the maaain app
           }}
           onSendMessage={handleSendMessage}
           onDeleteMessage={handleDeleteMessage}
+          onReactMessage={handleReactMessage}
+          onTyping={handleTyping}
           onStartCall={handleStartCall}
         />
       </div>
@@ -1017,7 +1053,7 @@ export function App() {//this for the maaain app
               name,
               chatType: type,
               isAdmin: true,
-              memberCount: memberIds.length + 1,
+              memberCount: memberIds.length + 1,//this membercount   for  variable neww room
               initials: getInitials(name),
               avatarColor,
               online: true,

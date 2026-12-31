@@ -15,6 +15,8 @@ export interface Message {
   fileName?: string;
   replyToText?: string;
   replyToSender?: string;
+  dateLabel?: string;
+  reactions?: string[];
 }
 
 export interface Contact {//this interfacce  for the comtants and id 

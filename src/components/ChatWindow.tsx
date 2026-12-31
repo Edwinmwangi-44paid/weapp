@@ -178,6 +178,8 @@ interface ChatWindowProps {
     replyTo?: { text: string; sender: string }
   ) => void;
   onDeleteMessage?: (messageId: string) => void;
+  onReactMessage?: (messageId: string, emoji: string) => void;
+  onTyping?: (isTyping: boolean) => void;
   onStartCall: (type: CallType) => void;
 }
 
@@ -189,6 +191,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onBack,
   onSendMessage,
   onDeleteMessage,
+  onReactMessage,
+  onTyping,
   onStartCall,
 }) => {
   const [draft, setDraft] = useState('');
@@ -587,6 +591,18 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   ) && (
                     <p className="whitespace-pre-wrap break-words">{msg.text}</p>
                   )}
+                {msg.reactions && msg.reactions.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {msg.reactions.map((r, i) => (
+                      <span
+                        key={i}
+                        className="px-1.5 py-0.5 rounded-full bg-black/25 text-xs"
+                      >
+                        {r}
+                      </span>
+                    ))}
+                  </div>
+                )}
                 <div
                   className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
                     }`}
@@ -602,6 +618,20 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     ))}
                 </div>
               </div>
+              {onReactMessage && (
+                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-[#18181B] border border-[#222225] rounded-full px-1.5 py-0.5 transition-opacity">
+                  {['❤️', '👍', '😂', '🔥'].map((em) => (
+                    <button
+                      key={em}
+                      type="button"
+                      onClick={() => onReactMessage(msg.id, em)}
+                      className="text-xs hover:scale-125 transition-transform cursor-pointer px-0.5"
+                    >
+                      {em}
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() =>
@@ -765,7 +795,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               ref={textareaRef}
               rows={1}
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                onTyping?.(e.target.value.trim().length > 0);
+              }}
               onKeyDown={handleKeyDown}
               placeholder="Message..."
               className="flex-1 bg-transparent text-sm text-white placeholder-[#8E8E93] resize-none focus:outline-none max-h-[120px] py-0.5"
