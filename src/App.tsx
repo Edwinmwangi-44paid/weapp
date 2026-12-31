@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import Peer, { type MediaConnection } from 'peerjs';
 import { AuthFlow } from './components/AuthFlow';
-import { CallOverlay } from './components/CallOverlay';
 import { ChatWindow, type MediaPayload } from './components/ChatWindow';
+const CallOverlay = lazy(() =>
+  import('./components/CallOverlay').then((m) => ({ default: m.CallOverlay }))
+);
 import { GroupChannelModal } from './components/GroupChannelModal';
 import { ProfileModal } from './components/ProfileModal';
 import { Sidebar } from './components/Sidebar';
@@ -118,14 +120,14 @@ export function App() {//this for the maaain app
         setMobileShowChat(false);
       }
     };
-    window.addEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onHashChange);//this add event listener checks for hashchange and on hashchnage   elements
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   // Restore Supabase session
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
-      setAuthLoading(false);
+      setAuthLoading(false);//this checks authloading and checks if configured or supABASE
       return;
     }
 
@@ -197,13 +199,13 @@ export function App() {//this for the maaain app
           avatarUrl: mp.avatar_url ?? undefined,
         };
         setUserProfile(loadedProfile);//this sets the user profile 
-        localStorage.setItem('pulse_user_profile', JSON.stringify(loadedProfile));
+        localStorage.setItem('pulse_user_profile', JSON.stringify(loadedProfile));//this checks the local storage   and user profile
       }
 
       if (profilesRes.error) console.error('Profiles load error:', profilesRes.error.message);
       if (messagesRes.error) console.error('Messages load error:', messagesRes.error.message);
 
-      const rawMessages = messagesRes.data ?? [];
+      const rawMessages = messagesRes.data ?? [];//this variable containsraw message and messageresult data
 
       if (profilesRes.data) {//this for profileres data for messages
         const mappedContacts: Contact[] = profilesRes.data.map((p) => {
@@ -255,12 +257,12 @@ export function App() {//this for the maaain app
                 id: m.id,
                 sender: m.is_system
                   ? ('system' as const)
-                  : m.sender_id === userId
+                  : m.sender_id === userId//this contains the user id and system id 
                     ? ('me' as const)
                     : ('them' as const),
                 senderName: senderProf?.display_name || senderProf?.username || 'Member',
                 text: m.body,
-                timestamp: formatTime(m.created_at),
+                timestamp: formatTime(m.created_at),//this  timestamp and text for  call tyoe
                 read: m.read,
                 callType: m.call_type ?? undefined,
                 mediaUrl: m.media_url ?? undefined,
@@ -273,7 +275,7 @@ export function App() {//this for the maaain app
             id: r.id,
             name: r.name,
             chatType: r.type,
-            isAdmin: r.created_by === userId,
+            isAdmin: r.created_by === userId,//this is admin created
             initials: getInitials(r.name),
             avatarColor: r.avatar_color || '#3B82F6',
             online: true,
@@ -281,7 +283,7 @@ export function App() {//this for the maaain app
             lastMessage: last ? last.text : r.description || `${r.type} created`,
             lastMessageTime: last ? last.timestamp : '',
             unreadCount: 0,
-            messages: thread,
+            messages: thread,//thiwss checks for the messaged  thread  and  unreadcount
           };
         });
 
@@ -372,7 +374,7 @@ export function App() {//this for the maaain app
           );
         }
       )
-      .subscribe();
+      .subscribe();//this checks for subscribe
 
     return () => {
       supabase?.removeChannel(channel);
@@ -383,7 +385,7 @@ export function App() {//this for the maaain app
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
-    if ('Notification' in window && Notification.permission === 'default') {
+    if ('Notification' in window && Notification.permission === 'default') {//this   notifification permisiion with requestpermission
       Notification.requestPermission().catch(() => {});
     }
 
@@ -424,12 +426,9 @@ export function App() {//this for the maaain app
         const isVideo = payload.callType === 'video';
         setActiveCall({
           peerId: payload.fromUserId,
-          peerName: payload.fromName || 'Incoming Caller',
-          peerInitials: getInitials(payload.fromName || 'IC'),
           peerName: callerName,
           peerInitials: getInitials(callerName),
           peerColor: '#3B82F6',
-          callType: payload.callType === 'video' ? 'video' : 'voice',
           callType: isVideo ? 'video' : 'voice',
           direction: 'incoming',
           isConnected: false,
@@ -461,7 +460,7 @@ export function App() {//this for the maaain app
           setLocalStream(stream);//this is local stream  call accepted incoming calle
           const call = peer.call(payload.fromUserId, stream);
           mediaConnRef.current = call;
-          call.on('stream', (remote) => {
+          call.on('stream', (remote) => {//this calls with stream and remote 
             setRemoteStream(remote);
             setActiveCall((prev) => (prev ? { ...prev, isConnected: true } : prev));
           });
@@ -486,7 +485,7 @@ export function App() {//this for the maaain app
 
   const cleanupCallMedia = () => {//cleans up all media connection from other side
     mediaConnRef.current?.close();
-    mediaConnRef.current = null;
+    mediaConnRef.current = null;//this current reffererence and media conner
     setLocalStream((prev) => {
       prev?.getTracks().forEach((t) => t.stop());
       return null;
@@ -519,7 +518,7 @@ export function App() {//this for the maaain app
     setShowProfileModal(false);
   };
 
-  if (authLoading) {
+  if (authLoading) {//this auth loading conditions and return html and csss properties
     return (
       <div className="h-screen w-screen bg-[#050505] text-white flex items-center justify-center">
         <div className="w-8 h-8 rounded-full border-2 border-[#222225] border-t-[#3B82F6] animate-spin" />
@@ -527,7 +526,7 @@ export function App() {//this for the maaain app
     );
   }
 
-  if (!userProfile) {
+  if (!userProfile) {//this  for user profile and returns the auth flow
     return (
       <AuthFlow
         onAuthenticated={(phone, username) => {
@@ -560,13 +559,17 @@ export function App() {//this for the maaain app
         .from('messages')
         .update({ read: true })
         .eq('sender_id', id)
-        .eq('recipient_id', userId)
+        .eq('recipient_id', userId)//this for recipient id and user id
         .eq('read', false)
         .then(() => { });
     }
   };
 
-  const handleSendMessage = async (text: string, media?: MediaPayload) => {
+  const handleSendMessage = async (
+    text: string,
+    media?: MediaPayload,
+    replyTo?: { text: string; sender: string }
+  ) => {
     if (!activeContactId) return;
     const now = formatTime();
     const tempId = `msg-${Date.now()}`;
@@ -579,7 +582,7 @@ export function App() {//this for the maaain app
           : `📎 ${media?.fileName || 'Attachment'}`);
 
     const newMsg: Message = {//this variable store each and every new message that comes in
-      id: tempId,
+      id: tempId,//ths tempid contains the variable message
       sender: 'me',
       text,
       timestamp: now,
@@ -587,6 +590,8 @@ export function App() {//this for the maaain app
       mediaUrl: media?.mediaUrl,
       mediaType: media?.mediaType,
       fileName: media?.fileName,
+      replyToText: replyTo?.text,
+      replyToSender: replyTo?.sender,
     };
 
     setContacts((prev) =>
@@ -604,7 +609,7 @@ export function App() {//this for the maaain app
 
     if (isSupabaseConfigured && supabase && userId) {//this is for supabse  configure and user id
       const { data: inserted, error } = await supabase
-        .from('messages')
+        .from('messages')//this for the messages and inserts and senders id
         .insert({
           sender_id: userId,
           recipient_id: activeContactId,
@@ -629,9 +634,23 @@ export function App() {//this for the maaain app
               : c
           )
         );
-      } else if (error) {
+      } else if (error) {//this checks if condition error is true or false
         console.error('Failed to save message:', error.message);//if there is an error  basically shows failed to save
       }
+    }
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!activeContactId) return;
+    setContacts((prev) =>
+      prev.map((c) =>
+        c.id === activeContactId
+          ? { ...c, messages: c.messages.filter((m) => m.id !== messageId) }
+          : c
+      )
+    );
+    if (isSupabaseConfigured && supabase && userId && !messageId.startsWith('msg-')) {
+      await supabase.from('messages').delete().eq('id', messageId).eq('sender_id', userId);
     }
   };
 
@@ -678,7 +697,7 @@ export function App() {//this for the maaain app
           callType: activeCall.callType,
         },
       });
-    } catch {
+    } catch {//this  try and catch error and shows the alert
       alert('Camera or microphone permission was denied.');
     }
   };
@@ -688,10 +707,10 @@ export function App() {//this for the maaain app
     const targetPeerId = activeCall.peerId;
     const callType = activeCall.callType;
 
-    signalingChannelRef.current?.send({
+    signalingChannelRef.current?.send({//this for signalingchaannelref
       type: 'broadcast',
       event: 'call-ended',
-      payload: { toUserId: targetPeerId },//this for targetid  of the user
+      payload: { toUserId: targetPeerId },//this for targetid  of the user payload
     });
 
     cleanupCallMedia();
@@ -741,7 +760,7 @@ export function App() {//this for the maaain app
       });
     }
 
-    setActiveCall(null);
+    setActiveCall(null);//this sets  active calls
   };
 
   const handleStartChatByPhone = async (query: string): Promise<string | null> => {
@@ -753,7 +772,7 @@ export function App() {//this for the maaain app
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
         query.trim()
       );
-    const { data, error } = await supabase
+    const { data, error } = await supabase//this data  and error  for profiles 
       .from('profiles')
       .select('*')
       .or(
@@ -795,10 +814,10 @@ export function App() {//this for the maaain app
       prev.map((s) => (s.id === status.id ? { ...s, viewed: true } : s))
     );
     if (
-      isSupabaseConfigured &&
+      isSupabaseConfigured &&//this is supabaseconfigures with supabse and user id.
       supabase &&
       userId &&
-      status.contactId !== userId &&
+      status.contactId !== userId &&//this is for contact id
       !status.id.startsWith('st-')
     ) {
       await supabase.from('status_views').upsert(
@@ -874,40 +893,45 @@ export function App() {//this for the maaain app
 
       {/* Chat Window */}
       <div
-        className={`${mobileShowChat ? 'flex' : 'hidden md:flex'
+        className={`${mobileShowChat ? 'flex' : 'hidden md:flex'//this shows the mobilechat and chat window
           } flex-1 h-full min-w-0`}
       >
         <ChatWindow
-          contact={activeContact}//this where the chats happens
+          contact={activeContact}
           currentUserId={userId}
+          statuses={statuses}
+          onViewStatus={handleViewStatus}
           onBack={() => {
             setMobileShowChat(false);
             window.location.hash = '';
           }}
-          onSendMessage={handleSendMessage}//this is to send message
+          onSendMessage={handleSendMessage}
+          onDeleteMessage={handleDeleteMessage}
           onStartCall={handleStartCall}
         />
       </div>
 
       {/* Voice / Video Call Overlay */}
-      {activeCall && (//this for active call overlay this asynchrone
-        <CallOverlay
-          peerName={activeCall.peerName}
-          peerInitials={activeCall.peerInitials}
-          peerColor={activeCall.peerColor}
-          callType={activeCall.callType}
-          direction={activeCall.direction}
-          isConnected={activeCall.isConnected}
-          localStream={localStream}//this for calls
-          remoteStream={remoteStream}
-          onAccept={handleAcceptCall}
-          onDecline={() => handleEndCall(0)}
-          onEndCall={handleEndCall}
-        />
+      {activeCall && (
+        <Suspense fallback={null}>
+          <CallOverlay
+            peerName={activeCall.peerName}
+            peerInitials={activeCall.peerInitials}
+            peerColor={activeCall.peerColor}
+            callType={activeCall.callType}
+            direction={activeCall.direction}
+            isConnected={activeCall.isConnected}
+            localStream={localStream}
+            remoteStream={remoteStream}
+            onAccept={handleAcceptCall}
+            onDecline={() => handleEndCall(0)}
+            onEndCall={handleEndCall}
+          />
+        </Suspense>
       )}
 
       {/* Status Viewer */}
-      {viewingStatus && (
+      {viewingStatus && (//this for viewing status purposes
         <StatusViewerModal
           status={viewingStatus}//this for chat  viewing purposes
           currentUserId={userId}

@@ -10,6 +10,7 @@ import {
   Pause,
   Phone,
   Play,
+  Reply,
   Search,
   Send,
   Smile,
@@ -171,7 +172,12 @@ interface ChatWindowProps {
   statuses?: StatusItem[];
   onViewStatus?: (status: StatusItem) => void;
   onBack: () => void;
-  onSendMessage: (text: string, media?: MediaPayload) => void;
+  onSendMessage: (
+    text: string,
+    media?: MediaPayload,
+    replyTo?: { text: string; sender: string }
+  ) => void;
+  onDeleteMessage?: (messageId: string) => void;
   onStartCall: (type: CallType) => void;
 }
 
@@ -182,10 +188,16 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onViewStatus,
   onBack,
   onSendMessage,
+  onDeleteMessage,
   onStartCall,
 }) => {
   const [draft, setDraft] = useState('');
   const [showContactProfile, setShowContactProfile] = useState(false);
+  const [showInChatSearch, setShowInChatSearch] = useState(false);
+  const [inChatQuery, setInChatQuery] = useState('');
+  const [replyTo, setReplyTo] = useState<{ text: string; sender: string } | null>(
+    null
+  );
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
@@ -283,18 +295,24 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     if (pendingMedia) {
       setUploadingMedia(true);
       const mediaUrl = await uploadMedia(pendingMedia.file, 'chat');
-      onSendMessage(trimmed, {
-        mediaUrl,
-        mediaType: pendingMedia.mediaType,
-        fileName: pendingMedia.file.name,
-      });
+      onSendMessage(
+        trimmed,
+        {
+          mediaUrl,
+          mediaType: pendingMedia.mediaType,
+          fileName: pendingMedia.file.name,
+        },
+        replyTo ?? undefined
+      );
       setPendingMedia(null);
+      setReplyTo(null);
       setDraft('');
       setUploadingMedia(false);
       return;
     }
     if (!trimmed) return;
-    onSendMessage(trimmed);
+    onSendMessage(trimmed, undefined, replyTo ?? undefined);
+    setReplyTo(null);
     setDraft('');
   };
 
@@ -412,8 +430,16 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => {
+              setShowInChatSearch((s) => !s);
+              setInChatQuery('');
+            }}
             aria-label="Search in chat"
-            className="hidden sm:flex w-9 h-9 rounded-full bg-[#18181B] border border-[#222225] items-center justify-center text-[#8E8E93] hover:text-white transition-colors cursor-pointer"
+            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              showInChatSearch
+                ? 'bg-[#3B82F6] border-[#3B82F6] text-white'
+                : 'bg-[#18181B] border-[#222225] text-[#8E8E93] hover:text-white'
+            }`}
           >
             <Search className="w-4 h-4" />
           </button>
@@ -427,6 +453,30 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       </header>
 
+      {showInChatSearch && (
+        <div className="px-4 py-2 bg-[#0F0F10] border-b border-[#222225] flex items-center gap-2">
+          <Search className="w-4 h-4 text-[#8E8E93] shrink-0" />
+          <input
+            type="text"
+            value={inChatQuery}
+            onChange={(e) => setInChatQuery(e.target.value)}
+            placeholder="Search messages in this chat..."
+            autoFocus
+            className="flex-1 bg-transparent text-sm text-white placeholder-[#8E8E93] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              setShowInChatSearch(false);
+              setInChatQuery('');
+            }}
+            className="text-xs text-[#8E8E93] hover:text-white cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      )}
+
       {/* Message Feed -  this feed to the message written */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3 chat-wallpaper">
         {/* Date Separator */}
@@ -436,7 +486,13 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           </span>
         </div>
 
-        {contact.messages.map((msg) => {//this are  basically conatct message map
+        {contact.messages
+          .filter(
+            (msg) =>
+              !inChatQuery.trim() ||
+              msg.text.toLowerCase().includes(inChatQuery.trim().toLowerCase())
+          )
+          .map((msg) => {//this are  basically conatct message map
           if (msg.sender === 'system') {
             return (
               <div key={msg.id} className="flex justify-center my-2">
@@ -457,14 +513,32 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           return (
             <div
               key={msg.id}
-              className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}
+              className={`group flex items-center gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}
             >
+              {isMe && onDeleteMessage && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteMessage(msg.id)}
+                  aria-label="Delete message"
+                  className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 transition-opacity cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
               <div
                 className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
                   ? 'bg-emerald-600 text-white rounded-br-md'
                   : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
                   }`}
               >
+                {msg.replyToText && (
+                  <div className="mb-1.5 pl-2.5 border-l-2 border-white/60 text-xs opacity-80 truncate">
+                    <span className="font-semibold block">
+                      {msg.replyToSender || 'Reply'}
+                    </span>
+                    <span className="truncate block">{msg.replyToText}</span>
+                  </div>
+                )}
                 {!isMe &&
                   (contact.chatType === 'group' ||// this is basically group chattype
                     contact.chatType === 'channel') &&
@@ -528,6 +602,19 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     ))}
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setReplyTo({
+                    text: msg.text || msg.fileName || 'Media',
+                    sender: isMe ? 'You' : msg.senderName || contact.name,
+                  })
+                }
+                aria-label="Reply to message"
+                className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
+              >
+                <Reply className="w-3.5 h-3.5" />
+              </button>
             </div>
           );//this makes sure that there are message timestamps
         })}
@@ -599,6 +686,26 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Reply Preview Bar */}
+        {replyTo && (
+          <div className="max-w-4xl mx-auto mb-2 px-3 py-2 rounded-2xl bg-[#18181B] border border-[#222225] flex items-center justify-between gap-2">
+            <div className="min-w-0 pl-2.5 border-l-2 border-[#3B82F6]">
+              <p className="text-xs font-semibold text-[#3B82F6] truncate">
+                Replying to {replyTo.sender}
+              </p>
+              <p className="text-xs text-[#8E8E93] truncate">{replyTo.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReplyTo(null)}
+              aria-label="Cancel reply"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         )}
 

@@ -13,6 +13,8 @@ export interface Message {
   mediaUrl?: string;
   mediaType?: 'image' | 'video' | 'audio' | 'file';
   fileName?: string;
+  replyToText?: string;
+  replyToSender?: string;
 }
 
 export interface Contact {//this interfacce  for the comtants and id 

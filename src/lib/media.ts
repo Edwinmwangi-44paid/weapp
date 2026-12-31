@@ -12,14 +12,14 @@ function fileToDataUrl(file: File): Promise<string> {//this file works to have d
 export async function uploadMedia(//this where media files are uploaded from the app
   file: File,
   folder: 'avatars' | 'chat'
-): Promise<string> {
+): Promise<string> {//this promise  string for promise and string
   if (isSupabaseConfigured && supabase) {
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const path = `${folder}/${Date.now()}-${safeName}`;
     const { error } = await supabase.storage.from('media').upload(path, file, {
       upsert: true,
     });
-    if (!error) {
+    if (!error) {//this not error and const data and supabase storage from media
       const { data } = supabase.storage.from('media').getPublicUrl(path);
       if (data?.publicUrl) return data.publicUrl;
     }

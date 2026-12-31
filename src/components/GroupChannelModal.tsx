@@ -16,7 +16,7 @@ interface GroupChannelModalProps {
 
 const ROOM_COLORS = ['#3B82F6', '#8B5CF6', '#10B981', '#F59E0B', '#EC4899'];
 
-export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
+export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({//this for group channel and modalproperies
   contacts,
   onClose,
   onCreate,
@@ -28,7 +28,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
 
-  const dmContacts = contacts.filter((c) => !c.chatType || c.chatType === 'dm');
+  const dmContacts = contacts.filter((c) => !c.chatType || c.chatType === 'dm');//this dm contacts filter with chat type
 
   const toggleMember = (id: string) => {
     setSelectedIds((prev) =>
@@ -36,7 +36,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
     );
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {//this asynchronous and prevents
     e.preventDefault();
     if (!name.trim()) return;
     setCreating(true);
@@ -53,7 +53,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-[#050505]/85 backdrop-blur-md flex items-center justify-center p-4">
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit}//this for handles submit and onsubmit
         className="w-full max-w-md rounded-3xl bg-[#0F0F10] border border-[#222225] p-6 space-y-5 shadow-2xl"
       >
         <div className="flex items-center justify-between">
@@ -70,7 +70,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
           </button>
         </div>
 
-        {/* Type Switcher */}
+        {/* Type Switcher - this type switcher */}
         <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#18181B] border border-[#222225]">
           <button
             type="button"
@@ -114,7 +114,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {ROOM_COLORS.map((color) => (
+          {ROOM_COLORS.map((color) => (//this room_colors map color
             <button
               key={color}
               type="button"
@@ -128,7 +128,7 @@ export const GroupChannelModal: React.FC<GroupChannelModalProps> = ({
           ))}
         </div>
 
-        {dmContacts.length > 0 && (
+        {dmContacts.length > 0 && (//thid the dm contact length greater than zero
           <div>
             <p className="text-xs font-medium text-[#8E8E93] uppercase tracking-wider mb-2">
               Add Members ({selectedIds.length})
