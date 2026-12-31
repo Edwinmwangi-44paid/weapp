@@ -17,6 +17,7 @@ export interface Message {
   replyToSender?: string;
   dateLabel?: string;
   reactions?: string[];
+  edited?: boolean;
 }
 
 export interface Contact {//this interfacce  for the comtants and id 
@@ -63,7 +64,7 @@ export interface UserProfile {//this checks the user profile seetings
   avatarUrl?: string;
 }
 
-export interface CountryCode {
+export interface CountryCode {//this for interface for country code
   code: string;
   country: string;
   flag: string;

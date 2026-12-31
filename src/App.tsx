@@ -654,6 +654,29 @@ export function App() {//this for the maaain app
     }
   };
 
+  const handleEditMessage = async (messageId: string, newText: string) => {
+    if (!activeContactId) return;
+    setContacts((prev) =>
+      prev.map((c) =>
+        c.id === activeContactId
+          ? {
+              ...c,
+              messages: c.messages.map((m) =>
+                m.id === messageId ? { ...m, text: newText, edited: true } : m
+              ),
+            }
+          : c
+      )
+    );
+    if (isSupabaseConfigured && supabase && userId && !messageId.startsWith('msg-')) {
+      await supabase
+        .from('messages')
+        .update({ body: newText })
+        .eq('id', messageId)
+        .eq('sender_id', userId);
+    }
+  };
+
   const handleReactMessage = (messageId: string, emoji: string) => {
     if (!activeContactId) return;
     setContacts((prev) =>
@@ -941,6 +964,7 @@ export function App() {//this for the maaain app
           }}
           onSendMessage={handleSendMessage}
           onDeleteMessage={handleDeleteMessage}
+          onEditMessage={handleEditMessage}
           onReactMessage={handleReactMessage}
           onTyping={handleTyping}
           onStartCall={handleStartCall}

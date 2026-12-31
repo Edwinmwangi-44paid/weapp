@@ -8,6 +8,7 @@ import {
   MoreVertical,
   Paperclip,
   Pause,
+  Pencil,
   Phone,
   Play,
   Reply,
@@ -178,6 +179,7 @@ interface ChatWindowProps {
     replyTo?: { text: string; sender: string }
   ) => void;
   onDeleteMessage?: (messageId: string) => void;
+  onEditMessage?: (messageId: string, newText: string) => void;
   onReactMessage?: (messageId: string, emoji: string) => void;
   onTyping?: (isTyping: boolean) => void;
   onStartCall: (type: CallType) => void;
@@ -191,6 +193,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onBack,
   onSendMessage,
   onDeleteMessage,
+  onEditMessage,
   onReactMessage,
   onTyping,
   onStartCall,
@@ -202,6 +205,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   const [replyTo, setReplyTo] = useState<{ text: string; sender: string } | null>(
     null
   );
+  const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
@@ -315,6 +319,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
       return;
     }
     if (!trimmed) return;
+    if (editingMsgId && onEditMessage) {
+      onEditMessage(editingMsgId, trimmed);
+      setEditingMsgId(null);
+      setDraft('');
+      return;
+    }
     onSendMessage(trimmed, undefined, replyTo ?? undefined);
     setReplyTo(null);
     setDraft('');
@@ -519,6 +529,19 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               key={msg.id}
               className={`group flex items-center gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}
             >
+              {isMe && onEditMessage && msg.text && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMsgId(msg.id);
+                    setDraft(msg.text);
+                  }}
+                  aria-label="Edit message"
+                  className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+              )}
               {isMe && onDeleteMessage && (
                 <button
                   type="button"
@@ -607,6 +630,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                   className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
                     }`}
                 >
+                  {msg.edited && <span className="italic mr-0.5">edited</span>}
                   <span>{msg.timestamp}</span>
                   {isMe &&
                     (msg.read ? (
