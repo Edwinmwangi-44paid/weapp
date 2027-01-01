@@ -35,6 +35,17 @@ function formatTime(iso?: string): string {//function used to format time
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
+function formatDateLabel(iso?: string): string {
+  const date = iso ? new Date(iso) : new Date();
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (date.toDateString() === today.toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
 export function App() {//this for the maaain app
   const [authLoading, setAuthLoading] = useState(true);//check use and auth function loading for our app
   const [userId, setUserId] = useState<string | null>(null);
@@ -169,7 +180,7 @@ export function App() {//this for the maaain app
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
     if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
+      Notification.requestPermission().catch(() => { });
     }
 
     const loadLiveData = async () => {//loadlive chat data
@@ -224,6 +235,7 @@ export function App() {//this for the maaain app
                   : ('them' as const),
               text: m.body,//this for purpose of body
               timestamp: formatTime(m.created_at),
+              dateLabel: formatDateLabel(m.created_at),
               read: m.read,
               callType: m.call_type ?? undefined,
               mediaUrl: m.media_url ?? undefined,
@@ -386,7 +398,7 @@ export function App() {//this for the maaain app
     if (!isSupabaseConfigured || !supabase || !userId) return;
 
     if ('Notification' in window && Notification.permission === 'default') {//this   notifification permisiion with requestpermission
-      Notification.requestPermission().catch(() => {});
+      Notification.requestPermission().catch(() => { });
     }
 
     const iceServers: RTCIceServer[] = [
@@ -683,16 +695,16 @@ export function App() {//this for the maaain app
       prev.map((c) =>
         c.id === activeContactId
           ? {
-              ...c,
-              messages: c.messages.map((m) => {
-                if (m.id !== messageId) return m;
-                const current = m.reactions ?? [];
-                const next = current.includes(emoji)
-                  ? current.filter((e) => e !== emoji)
-                  : [...current, emoji];
-                return { ...m, reactions: next };
-              }),
-            }
+            ...c,
+            messages: c.messages.map((m) => {
+              if (m.id !== messageId) return m;
+              const current = m.reactions ?? [];
+              const next = current.includes(emoji)
+                ? current.filter((e) => e !== emoji)
+                : [...current, emoji];
+              return { ...m, reactions: next };
+            }),
+          }
           : c
       )
     );

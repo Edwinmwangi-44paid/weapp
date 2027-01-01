@@ -206,6 +206,11 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
     null
   );
   const [editingMsgId, setEditingMsgId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(50);
+
+  useEffect(() => {
+    setVisibleCount(50);
+  }, [contact?.id]);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [pickerTab, setPickerTab] = useState<'emojis' | 'stickers'>('emojis');
@@ -491,44 +496,75 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
         </div>
       )}
 
-      {/* Message Feed -  this feed to the message written */}
+      {/* Message Feed */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-3 chat-wallpaper">
-        {/* Date Separator */}
-        <div className="flex justify-center my-2">
-          <span className="px-3 py-1 rounded-full bg-[#0F0F10] border border-[#222225] text-[11px] font-medium text-[#8E8E93]">
-            Today
-          </span>
-        </div>
-
-        {contact.messages
-          .filter(
+        {(() => {
+          const filtered = contact.messages.filter(
             (msg) =>
               !inChatQuery.trim() ||
               msg.text.toLowerCase().includes(inChatQuery.trim().toLowerCase())
-          )
-          .map((msg) => {//this are  basically conatct message map
-          if (msg.sender === 'system') {
-            return (
-              <div key={msg.id} className="flex justify-center my-2">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F0F10] border border-[#222225] text-xs text-[#8E8E93]">
-                  {msg.callType === 'video' ? (
-                    <Video className="w-3.5 h-3.5 text-[#3B82F6]" />
-                  ) : (
-                    <Phone className="w-3.5 h-3.5 text-[#3B82F6]" />
-                  )}
-                  <span>{msg.text}</span>
-                  <span className="text-[10px] opacity-70">{msg.timestamp}</span>
-                </div>
-              </div>
-            );
-          }
+          );
+          const hasMore = filtered.length > visibleCount;
+          const visibleMessages = hasMore
+            ? filtered.slice(filtered.length - visibleCount)
+            : filtered;
 
-          const isMe = msg.sender === 'me';//deal with senders image
           return (
-            <div
-              key={msg.id}
-              className={`group flex items-center gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}
-            >
+            <>
+              {hasMore && (
+                <div className="flex justify-center my-2">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((c) => c + 50)}
+                    className="px-3.5 py-1 rounded-full bg-[#0F0F10] border border-[#222225] text-[11px] font-medium text-[#3B82F6] hover:text-white transition-colors cursor-pointer"
+                  >
+                    Load older messages
+                  </button>
+                </div>
+              )}
+              {visibleMessages.map((msg, idx) => {
+                const prevDate = idx > 0 ? visibleMessages[idx - 1].dateLabel || 'Today' : null;
+                const currentDate = msg.dateLabel || 'Today';
+                const showDatePill = idx === 0 || currentDate !== prevDate;
+
+                if (msg.sender === 'system') {
+                  return (
+                    <React.Fragment key={msg.id}>
+                      {showDatePill && (
+                        <div className="flex justify-center my-2">
+                          <span className="px-3 py-1 rounded-full bg-[#0F0F10] border border-[#222225] text-[11px] font-medium text-[#8E8E93]">
+                            {currentDate}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-center my-2">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0F0F10] border border-[#222225] text-xs text-[#8E8E93]">
+                          {msg.callType === 'video' ? (
+                            <Video className="w-3.5 h-3.5 text-[#3B82F6]" />
+                          ) : (
+                            <Phone className="w-3.5 h-3.5 text-[#3B82F6]" />
+                          )}
+                          <span>{msg.text}</span>
+                          <span className="text-[10px] opacity-70">{msg.timestamp}</span>
+                        </div>
+                      </div>
+                    </React.Fragment>
+                  );
+                }
+
+                const isMe = msg.sender === 'me';
+                return (
+                  <React.Fragment key={msg.id}>
+                    {showDatePill && (
+                      <div className="flex justify-center my-2">
+                        <span className="px-3 py-1 rounded-full bg-[#0F0F10] border border-[#222225] text-[11px] font-medium text-[#8E8E93]">
+                          {currentDate}
+                        </span>
+                      </div>
+                    )}
+                    <div
+                      className={`group flex items-center gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}
+                    >
               {isMe && onEditMessage && msg.text && (
                 <button
                   type="button"
@@ -670,8 +706,12 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                 <Reply className="w-3.5 h-3.5" />
               </button>
             </div>
-          );//this makes sure that there are message timestamps
-        })}
+                  </React.Fragment>
+                );
+              })}
+            </>
+          );
+        })()}
         <div ref={messagesEndRef} />
       </div>
 
