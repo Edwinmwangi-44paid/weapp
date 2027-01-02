@@ -10,6 +10,7 @@ import {
   Pause,
   Pencil,
   Phone,
+  Pin,
   Play,
   Reply,
   Search,
@@ -180,6 +181,7 @@ interface ChatWindowProps {
   ) => void;
   onDeleteMessage?: (messageId: string) => void;
   onEditMessage?: (messageId: string, newText: string) => void;
+  onPinMessage?: (messageId: string, text: string) => void;
   onReactMessage?: (messageId: string, emoji: string) => void;
   onTyping?: (isTyping: boolean) => void;
   onStartCall: (type: CallType) => void;
@@ -194,6 +196,7 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
   onSendMessage,
   onDeleteMessage,
   onEditMessage,
+  onPinMessage,
   onReactMessage,
   onTyping,
   onStartCall,
@@ -454,11 +457,10 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
               setInChatQuery('');
             }}
             aria-label="Search in chat"
-            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
-              showInChatSearch
+            className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${showInChatSearch
                 ? 'bg-[#3B82F6] border-[#3B82F6] text-white'
                 : 'bg-[#18181B] border-[#222225] text-[#8E8E93] hover:text-white'
-            }`}
+              }`}
           >
             <Search className="w-4 h-4" />
           </button>
@@ -493,6 +495,27 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
           >
             Close
           </button>
+        </div>
+      )}
+
+      {contact.pinnedMessage && (
+        <div className="px-4 py-2 bg-[#0F0F10] border-b border-[#222225] flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Pin className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" />
+            <span className="text-xs text-white truncate">
+              {contact.pinnedMessage.text}
+            </span>
+          </div>
+          {onPinMessage && (
+            <button
+              type="button"
+              onClick={() => onPinMessage(contact.pinnedMessage!.id, '')}
+              aria-label="Unpin message"
+              className="text-[11px] text-[#8E8E93] hover:text-white cursor-pointer shrink-0"
+            >
+              Unpin
+            </button>
+          )}
         </div>
       )}
 
@@ -565,147 +588,147 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({
                     <div
                       className={`group flex items-center gap-1.5 ${isMe ? 'justify-end' : 'justify-start'}`}
                     >
-              {isMe && onEditMessage && msg.text && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingMsgId(msg.id);
-                    setDraft(msg.text);
-                  }}
-                  aria-label="Edit message"
-                  className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-              )}
-              {isMe && onDeleteMessage && (
-                <button
-                  type="button"
-                  onClick={() => onDeleteMessage(msg.id)}
-                  aria-label="Delete message"
-                  className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 transition-opacity cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              )}
-              <div
-                className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
-                  ? 'bg-emerald-600 text-white rounded-br-md'
-                  : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
-                  }`}
-              >
-                {msg.replyToText && (
-                  <div className="mb-1.5 pl-2.5 border-l-2 border-white/60 text-xs opacity-80 truncate">
-                    <span className="font-semibold block">
-                      {msg.replyToSender || 'Reply'}
-                    </span>
-                    <span className="truncate block">{msg.replyToText}</span>
-                  </div>
-                )}
-                {!isMe &&
-                  (contact.chatType === 'group' ||// this is basically group chattype
-                    contact.chatType === 'channel') &&
-                  msg.senderName && (
-                    <p className="text-[11px] font-semibold text-[#3B82F6] mb-0.5">
-                      {msg.senderName}
-                    </p>
-                  )}
-                {msg.mediaUrl && msg.mediaType === 'image' && (
-                  <img
-                    src={msg.mediaUrl}
-                    alt={msg.fileName || 'Image attachment'}
-                    className="rounded-xl max-h-64 w-full object-cover mb-1.5"
-                  />
-                )}
-                {msg.mediaUrl && msg.mediaType === 'video' && (// thiss stores media url
-                  <video
-                    src={msg.mediaUrl}
-                    controls
-                    className="rounded-xl max-h-64 w-full mb-1.5"
-                  />
-                )}
-                {msg.mediaUrl && msg.mediaType === 'audio' && (
-                  <VoiceNotePlayer src={msg.mediaUrl} isMe={isMe} />//this for bassically purpose for a voice note player
-                )}
-                {msg.mediaUrl && msg.mediaType === 'file' && (//this line of code is meant for msd media ulr or media url
-                  <a
-                    href={msg.mediaUrl}
-                    download={msg.fileName || 'attachment'}
-                    target={msg.mediaUrl.startsWith('http') ? '_blank' : undefined}
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-black/25 hover:bg-black/35 mb-1 text-xs font-medium text-white no-underline transition-colors"
-                  >
-                    <div className="w-8 h-8 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center shrink-0">
-                      <FileText className="w-4 h-4 text-[#3B82F6]" />
-                    </div>
-                    <span className="truncate">{msg.fileName || 'Attachment'}</span>
-                  </a>
-                )}
-                {msg.text &&
-                  !(
-                    msg.mediaUrl &&
-                    (msg.text === '📷 Photo' ||
-                      msg.text === '🎥 Video' ||
-                      msg.text.startsWith('📎 '))
-                  ) && (
-                    <p className="whitespace-pre-wrap break-words">{msg.text}</p>
-                  )}
-                {msg.reactions && msg.reactions.length > 0 && (
-                  <div className="flex flex-wrap gap-1 mt-1">
-                    {msg.reactions.map((r, i) => (
-                      <span
-                        key={i}
-                        className="px-1.5 py-0.5 rounded-full bg-black/25 text-xs"
+                      {isMe && onEditMessage && msg.text && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingMsgId(msg.id);
+                            setDraft(msg.text);
+                          }}
+                          aria-label="Edit message"
+                          className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      {isMe && onDeleteMessage && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteMessage(msg.id)}
+                          aria-label="Delete message"
+                          className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-red-400 transition-opacity cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <div
+                        className={`max-w-[78%] sm:max-w-[65%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed ${isMe
+                          ? 'bg-emerald-600 text-white rounded-br-md'
+                          : 'bg-[#18181B] text-white border border-[#222225] rounded-bl-md'
+                          }`}
                       >
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <div
-                  className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
-                    }`}
-                >
-                  {msg.edited && <span className="italic mr-0.5">edited</span>}
-                  <span>{msg.timestamp}</span>
-                  {isMe &&
-                    (msg.read ? (
-                      <CheckCheck className="w-3.5 h-3.5 text-sky-300" />
-                    ) : msg.id.startsWith('msg-') ? (
-                      <Check className="w-3.5 h-3.5 text-white/60" />
-                    ) : (
-                      <CheckCheck className="w-3.5 h-3.5 text-white/70" />
-                    ))}
-                </div>
-              </div>
-              {onReactMessage && (
-                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-[#18181B] border border-[#222225] rounded-full px-1.5 py-0.5 transition-opacity">
-                  {['❤️', '👍', '😂', '🔥'].map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => onReactMessage(msg.id, em)}
-                      className="text-xs hover:scale-125 transition-transform cursor-pointer px-0.5"
-                    >
-                      {em}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() =>
-                  setReplyTo({
-                    text: msg.text || msg.fileName || 'Media',
-                    sender: isMe ? 'You' : msg.senderName || contact.name,
-                  })
-                }
-                aria-label="Reply to message"
-                className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
-              >
-                <Reply className="w-3.5 h-3.5" />
-              </button>
-            </div>
+                        {msg.replyToText && (
+                          <div className="mb-1.5 pl-2.5 border-l-2 border-white/60 text-xs opacity-80 truncate">
+                            <span className="font-semibold block">
+                              {msg.replyToSender || 'Reply'}
+                            </span>
+                            <span className="truncate block">{msg.replyToText}</span>
+                          </div>
+                        )}
+                        {!isMe &&
+                          (contact.chatType === 'group' ||// this is basically group chattype
+                            contact.chatType === 'channel') &&
+                          msg.senderName && (
+                            <p className="text-[11px] font-semibold text-[#3B82F6] mb-0.5">
+                              {msg.senderName}
+                            </p>
+                          )}
+                        {msg.mediaUrl && msg.mediaType === 'image' && (
+                          <img
+                            src={msg.mediaUrl}
+                            alt={msg.fileName || 'Image attachment'}
+                            className="rounded-xl max-h-64 w-full object-cover mb-1.5"
+                          />
+                        )}
+                        {msg.mediaUrl && msg.mediaType === 'video' && (// thiss stores media url
+                          <video
+                            src={msg.mediaUrl}
+                            controls
+                            className="rounded-xl max-h-64 w-full mb-1.5"
+                          />
+                        )}
+                        {msg.mediaUrl && msg.mediaType === 'audio' && (
+                          <VoiceNotePlayer src={msg.mediaUrl} isMe={isMe} />//this for bassically purpose for a voice note player
+                        )}
+                        {msg.mediaUrl && msg.mediaType === 'file' && (//this line of code is meant for msd media ulr or media url
+                          <a
+                            href={msg.mediaUrl}
+                            download={msg.fileName || 'attachment'}
+                            target={msg.mediaUrl.startsWith('http') ? '_blank' : undefined}
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-black/25 hover:bg-black/35 mb-1 text-xs font-medium text-white no-underline transition-colors"
+                          >
+                            <div className="w-8 h-8 rounded-lg bg-[#3B82F6]/20 flex items-center justify-center shrink-0">
+                              <FileText className="w-4 h-4 text-[#3B82F6]" />
+                            </div>
+                            <span className="truncate">{msg.fileName || 'Attachment'}</span>
+                          </a>
+                        )}
+                        {msg.text &&
+                          !(
+                            msg.mediaUrl &&
+                            (msg.text === '📷 Photo' ||
+                              msg.text === '🎥 Video' ||
+                              msg.text.startsWith('📎 '))
+                          ) && (
+                            <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+                          )}
+                        {msg.reactions && msg.reactions.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {msg.reactions.map((r, i) => (
+                              <span
+                                key={i}
+                                className="px-1.5 py-0.5 rounded-full bg-black/25 text-xs"
+                              >
+                                {r}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <div
+                          className={`flex items-center justify-end gap-1 mt-1 text-[10px] ${isMe ? 'text-white/75' : 'text-[#8E8E93]'
+                            }`}
+                        >
+                          {msg.edited && <span className="italic mr-0.5">edited</span>}
+                          <span>{msg.timestamp}</span>
+                          {isMe &&
+                            (msg.read ? (
+                              <CheckCheck className="w-3.5 h-3.5 text-sky-300" />
+                            ) : msg.id.startsWith('msg-') ? (
+                              <Check className="w-3.5 h-3.5 text-white/60" />
+                            ) : (
+                              <CheckCheck className="w-3.5 h-3.5 text-white/70" />
+                            ))}
+                        </div>
+                      </div>
+                      {onReactMessage && (
+                        <div className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-[#18181B] border border-[#222225] rounded-full px-1.5 py-0.5 transition-opacity">
+                          {['❤️', '👍', '😂', '🔥'].map((em) => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => onReactMessage(msg.id, em)}
+                              className="text-xs hover:scale-125 transition-transform cursor-pointer px-0.5"
+                            >
+                              {em}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReplyTo({
+                            text: msg.text || msg.fileName || 'Media',
+                            sender: isMe ? 'You' : msg.senderName || contact.name,
+                          })
+                        }
+                        aria-label="Reply to message"
+                        className="opacity-0 group-hover:opacity-100 w-7 h-7 rounded-full bg-[#18181B] border border-[#222225] flex items-center justify-center text-[#8E8E93] hover:text-white transition-opacity cursor-pointer"
+                      >
+                        <Reply className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
                   </React.Fragment>
                 );
               })}

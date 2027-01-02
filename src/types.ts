@@ -36,6 +36,7 @@ export interface Contact {//this interfacce  for the comtants and id
   lastMessageTime: string;
   unreadCount: number;
   hasCallHistory?: boolean;
+  pinnedMessage?: { id: string; text: string };
   messages: Message[];
 }
 
@@ -65,7 +66,7 @@ export interface UserProfile {//this checks the user profile seetings
 }
 
 export interface CountryCode {//this for interface for country code
-  code: string;
+  code: string;//this code string and country
   country: string;
   flag: string;
 }

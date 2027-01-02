@@ -380,10 +380,42 @@ export function App() {//this for the maaain app
                 ...c,
                 lastMessage: newMsg.text,
                 lastMessageTime: newMsg.timestamp,
+                unreadCount: c.id === activeContactId ? 0 : c.unreadCount + 1,
                 messages: [...c.messages, newMsg],
               };
             })
           );
+
+          // Play subtle notification chime & show browser notification
+          try {
+            const AudioCtx =
+              window.AudioContext ||
+              (window as unknown as { webkitAudioContext: typeof AudioContext })
+                .webkitAudioContext;
+            const ctx = new AudioCtx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = 660;
+            gain.gain.setValueAtTime(0.04, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.18);
+          } catch {
+            // Ignore audio autoplay restrictions
+          }
+          if (
+            document.hidden &&
+            'Notification' in window &&
+            Notification.permission === 'granted'
+          ) {
+            new Notification('New Message', {
+              body: newMsg.text,
+              icon: '/favicon.svg',
+            });
+          }
         }
       )
       .subscribe();//this checks for subscribe
@@ -672,11 +704,11 @@ export function App() {//this for the maaain app
       prev.map((c) =>
         c.id === activeContactId
           ? {
-              ...c,
-              messages: c.messages.map((m) =>
-                m.id === messageId ? { ...m, text: newText, edited: true } : m
-              ),
-            }
+            ...c,
+            messages: c.messages.map((m) =>
+              m.id === messageId ? { ...m, text: newText, edited: true } : m
+            ),
+          }
           : c
       )
     );
@@ -687,6 +719,20 @@ export function App() {//this for the maaain app
         .eq('id', messageId)
         .eq('sender_id', userId);
     }
+  };
+
+  const handlePinMessage = (messageId: string, text: string) => {
+    if (!activeContactId) return;
+    setContacts((prev) =>
+      prev.map((c) => {
+        if (c.id !== activeContactId) return c;
+        const isUnpin = !text || c.pinnedMessage?.id === messageId;
+        return {
+          ...c,
+          pinnedMessage: isUnpin ? undefined : { id: messageId, text },
+        };
+      })
+    );
   };
 
   const handleReactMessage = (messageId: string, emoji: string) => {
@@ -977,6 +1023,7 @@ export function App() {//this for the maaain app
           onSendMessage={handleSendMessage}
           onDeleteMessage={handleDeleteMessage}
           onEditMessage={handleEditMessage}
+          onPinMessage={handlePinMessage}
           onReactMessage={handleReactMessage}
           onTyping={handleTyping}
           onStartCall={handleStartCall}
